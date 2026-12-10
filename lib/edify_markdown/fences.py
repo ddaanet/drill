@@ -313,8 +313,9 @@ def read_line(
     if not fence:
         return tuple(opened), None
     marker, info = fence.groups()
-    # CommonMark §4.5 bars a backtick from a backtick fence's info string
-    if marker[0] == "`" and "`" in info:
+    # CommonMark §4.5 bars a backtick from a backtick fence's info string. A deep
+    # fence line is code, left as written
+    if marker[0] == "`" and "`" in info and not deep:
         return tuple(opened), None
     return tuple(opened), Fence(
         containers=tuple(opened),

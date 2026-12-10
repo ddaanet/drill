@@ -527,3 +527,19 @@ def test_backtick_in_info_string_makes_the_line_text(before: str, within: str) -
     first = f"{before}```` ```bash ````\n".splitlines(keepends=True)
     after = f"{within}Text ` y ` z.\n"
     assert process_lines([*first, after]) == [*first, f'{within}Text `" y "` z.\n']
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Text.\n\n    ``` `x`\n",
+        "Text.\n\n    ``` `a`\n    ✅ one\n    ✅ two\n    ```\n",
+        "\t``` `a`\n\t✅ one\n\t✅ two\n\t```\n",
+        "> Text.\n>\n>     ``` `a`\n>     ✅ one\n>     ✅ two\n>     ```\n",
+        "- a\n\n      ``` `a`\n      ✅ one\n      ✅ two\n      ```\n",
+    ],
+)
+def test_backtick_in_info_string_leaves_indented_code(text: str) -> None:
+    """The §4.5 rule leaves a deep fence line, and its block, as written."""
+    lines = text.splitlines(keepends=True)
+    assert process_lines(lines) == lines
