@@ -166,8 +166,12 @@ def _collect_metadata_block(
     return metadata_lines, j, found_blank
 
 
-def _indent_following_lists(lines: list[str], start_idx: int, result: list[str]) -> int:
-    """Indent list items that follow a metadata block.
+def _indent_following_lists(
+    lines: list[str], start_idx: int, result: list[str], indent: str
+) -> int:
+    """Indent list items that follow a metadata block indented by indent.
+
+    A list item indented less lies outside the block's container and ends them.
 
     Returns:
         New index after processing
@@ -182,10 +186,11 @@ def _indent_following_lists(lines: list[str], start_idx: int, result: list[str])
             j += 1
             break
 
-        if not re.match(r"^[-*] |^\d+\. ", list_stripped):
+        outside = len(_indent_of(list_line)) < len(indent)
+        if outside or not re.match(r"^[-*] |^\d+\. ", list_stripped):
             break
 
-        result.append(f"  {list_stripped}\n")
+        result.append(f"{indent}  {list_stripped}\n")
         j += 1
     return j
 
@@ -207,15 +212,20 @@ def fix_metadata_blocks(lines: list[str]) -> list[str]:
                 for meta_line in metadata_lines:
                     stripped = meta_line.strip()
                     if stripped:
-                        result.append(f"- {stripped}\n")
+                        result.append(f"{_indent_of(meta_line)}- {stripped}\n")
                 if found_blank:
                     result.append("\n")
-                j = _indent_following_lists(lines, j, result)
+                j = _indent_following_lists(lines, j, result, _indent_of(line))
                 i = j
                 continue
         result.append(line)
         i += 1
     return result
+
+
+def _indent_of(line: str) -> str:
+    """Return the whitespace a line starts with."""
+    return line[: len(line) - len(line.lstrip())]
 
 
 def fix_numbered_list_spacing(lines: list[str]) -> list[str]:

@@ -1,5 +1,7 @@
 """Tests for markdown module."""
 
+import pytest
+
 from tests.markdown_script import md
 
 fix_metadata_blocks = md.fix_metadata_blocks
@@ -108,6 +110,29 @@ def test_metadata_list_indentation_works_with_metadata_blocks() -> None:
     ]
     lines = fix_metadata_blocks(input_lines)
     assert lines == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "- S:\n\n  ```markdown\n  **File:** a\n  **Model:** b\n  ```\n",
+            "- S:\n\n  ```markdown\n  - **File:** a\n  - **Model:** b\n  ```\n",
+        ),
+        (
+            "- S:\n\n  **File:** a\n  **Model:** b\n  - c\n",
+            "- S:\n\n  - **File:** a\n  - **Model:** b\n    - c\n",
+        ),
+        (
+            "- S:\n\n  **File:** a\n  **Model:** b\n\n- Next\n",
+            "- S:\n\n  - **File:** a\n  - **Model:** b\n\n- Next\n",
+        ),
+    ],
+    ids=["fence", "following-list", "sibling-item"],
+)
+def test_metadata_block_in_a_list_item_stays_in_it(text: str, expected: str) -> None:
+    """A converted block and its list stay in the item; a sibling stays out."""
+    assert "".join(process_lines(text.splitlines(keepends=True))) == expected
 
 
 def test_fix_warning_lines_skips_table_rows() -> None:
