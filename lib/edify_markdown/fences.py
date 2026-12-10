@@ -313,9 +313,8 @@ def read_line(
     if not fence:
         return tuple(opened), None
     marker, info = fence.groups()
-    # CommonMark bars a backtick from a backtick fence's info string. Applied only
-    # after a list marker: elsewhere such a line has always opened a block here
-    if marker[0] == "`" and "`" in info and text[:start].strip(" >"):
+    # CommonMark §4.5 bars a backtick from a backtick fence's info string
+    if marker[0] == "`" and "`" in info:
         return tuple(opened), None
     return tuple(opened), Fence(
         containers=tuple(opened),

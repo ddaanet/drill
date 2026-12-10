@@ -517,3 +517,13 @@ def test_unpaired_deep_fence_line_after_text_is_escaped(
     """After a text line, a deep fence line goes on with the paragraph."""
     lines = text.splitlines(keepends=True)
     assert "".join(process_lines(lines)) == expected
+
+
+@pytest.mark.parametrize(
+    ("before", "within"), [("", ""), ("> ", "> "), ("- a\n  ", "  ")]
+)
+def test_backtick_in_info_string_makes_the_line_text(before: str, within: str) -> None:
+    """CommonMark §4.5: such a line opens no block, wherever it stands."""
+    first = f"{before}```` ```bash ````\n".splitlines(keepends=True)
+    after = f"{within}Text ` y ` z.\n"
+    assert process_lines([*first, after]) == [*first, f'{within}Text `" y "` z.\n']

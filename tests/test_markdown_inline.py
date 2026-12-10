@@ -470,3 +470,54 @@ def test_process_lines_ordered_items_of_one_list_stay_apart() -> None:
     """A later item of a list that opened the run still starts a new run."""
     lines = ["1. Use `tick\n", "2. Body ` x` text\n"]
     assert process_lines(lines)[1] == '2. Body `" x"` text\n'
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "- new: `**User:** `/review``\n",
+        "- old: `Dispatch under the name `phase-P-corrector`. IN/OUT lists`\n",
+        '- File content is `"## About `__init__.py`\\n"`\n',
+        "| quoted capture `[^`]+` → `[^` ]+` (a space ends the path) |\n",
+        "- **M-F**: `AssertionError: NO-PRIOR: \\`plans/my` / `assert 1 == 0`.\n",
+        "  `  (`SendMessage` to its `name`) and get the report.`\n",
+    ],
+)
+def test_process_lines_leaves_nested_backticks(line: str) -> None:
+    """A spaced edge whose run touches outside text means the ticks mispaired."""
+    assert process_lines([line]) == [line]
+
+
+def test_process_lines_leaves_nested_backticks_before_a_wrapped_span() -> None:
+    """The line is also left alone when its last run opens a wrapped span."""
+    lines = ["- new: `**User:** `/review``\n", "  ``\n"]
+    assert process_lines(lines) == lines
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("The prefix `- `, then.\n", 'The prefix `"- "`, then.\n'),
+        ("A marker (` M`) here\n", 'A marker (`" M"`) here\n'),
+        ('Say "`x `".\n', 'Say "`"x "`".\n'),
+        ("Use key=`x ` here.\n", 'Use key=`"x "` here.\n'),
+    ],
+)
+def test_fix_backtick_spaces_quotes_a_span_hugged_by_punctuation(
+    line: str, expected: str
+) -> None:
+    """Punctuation may touch a spaced edge, and any text the unspaced one."""
+    assert fix_backtick_spaces([line]) == [expected]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "- old: ```` ```bash ````\n",
+        "Lines like ```` ``` ```` do not match.\n",
+        "- new: ```` **For a design document:** ````\n",
+    ],
+)
+def test_escape_inline_backticks_keeps_a_four_backtick_span(line: str) -> None:
+    """Four or more backticks pair into a span by run length."""
+    assert escape_inline_backticks([line]) == [line]

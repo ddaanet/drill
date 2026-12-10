@@ -42,16 +42,16 @@
 ## Quadruple Backtick Quoting
 
 **Quoting triple backticks (code fence markers):**
-- Quote triple (no spaces needed): `` ```` `` using `` ``` `` triple `` ```` ``
-- Fence example: `` ```` `` code fence: `` ```python `` `` ```` ``
-- Triple with spaces (if at boundaries): `` ```` `` `` ``` `` `` ```` `` (spaces at both ends)
+- Quote triple (no spaces needed): ```` using ``` triple ````
+- Fence example: ```` code fence: ```python ````
+- Triple with spaces (if at boundaries): ```` ``` ```` (spaces at both ends)
 
 ## Edge Cases
 
 **Content is just backticks (spaces added for consistency):**
 - Just one backtick: `` ` `` (spaces at both ends)
 - Just two backticks: `` ``` `` `` `` ``` `` (spaces at both ends)
-- Just three backticks: `` ```` `` `` ``` `` `` ```` `` (spaces at both ends)
+- Just three backticks: ```` ``` ```` (spaces at both ends)
 
 **Delimiter normalization (shortest delimiter when no inner backticks):**
 - May normalize: ``no backticks`` → `no backticks`

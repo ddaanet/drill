@@ -10,7 +10,11 @@ import re
 from typing import Final
 
 from edify_markdown.fences import iter_fence_state
-from edify_markdown.inline_fixes import map_outside_wrapped, map_spans
+from edify_markdown.inline_fixes import (
+    find_inline_code_spans,
+    map_outside_wrapped,
+    map_spans,
+)
 
 # Characters that indicate tree diagrams
 _TREE_CHARS: Final = ["├", "└", "│"]
@@ -343,7 +347,8 @@ def fix_backtick_spaces(lines: list[str]) -> list[str]:
         `` ` blah` `` → `` `" blah"` `` (leading space now visible)
         `` `code` `` → `` `code` `` (unchanged if no spaces)
 
-    Skips a line with a backtick run next to a space: its spans may be mispaired.
+    Skips a line with a backtick run next to a space, or with a spaced edge
+    that touches outside text: its spans may be mispaired.
     """
     quoted = map_outside_wrapped(list(iter_fence_state(lines)), _quote_spans)
     # Agents write \` inside a code span, which closes it early, so the prose after
@@ -356,6 +361,9 @@ def fix_backtick_spaces(lines: list[str]) -> list[str]:
 
 def _quote_spans(text: str) -> str:
     """Quote the content of each single-backtick span in text."""
+    spans = find_inline_code_spans(text)
+    if any(_is_mispaired(text, start, end) for start, end in spans):
+        return text
     return map_spans(text, str, _quote_span)
 
 
@@ -369,3 +377,18 @@ def _quote_span(span: str) -> str:
     ):
         return f'`"{content}"`'
     return span
+
+
+def _is_mispaired(text: str, start: int, end: int) -> bool:
+    """Tell whether a span has outside text against its spaced edge.
+
+    A tick with a space inside and text outside reads as the other delimiter:
+    in `a `b` c`, the ticks around "a " are not a pair. Brackets, quotes,
+    emphasis markers and sentence punctuation may touch a span.
+    """
+    span = text[start:end]
+    before = text[:start].rstrip("([{\"'*_")
+    after = text[end:].lstrip(",.;:!?)]}\"'*_")
+    return (span[1] == " " and before[-1:].strip() != "") or (
+        span[-2] == " " and after[:1].strip() != ""
+    )
