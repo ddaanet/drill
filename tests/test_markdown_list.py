@@ -135,6 +135,51 @@ def test_metadata_block_in_a_list_item_stays_in_it(text: str, expected: str) -> 
     assert "".join(process_lines(text.splitlines(keepends=True))) == expected
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "**File:** a\n  **Model:** b\n",
+            "- **File:** a\n- **Model:** b\n",
+        ),
+        (
+            "- S:\n\n  **File:** a\n**Model:** b\n",
+            "- S:\n\n  - **File:** a\n  - **Model:** b\n",
+        ),
+        (
+            "- S:\n\n  **File:** a\n  **Model:** b\n"
+            "  - first that\n    wraps\n  - second\n",
+            "- S:\n\n  - **File:** a\n  - **Model:** b\n"
+            "    - first that\n      wraps\n    - second\n",
+        ),
+        (
+            "**File:** a\n**Model:** b\n- c\n  - d\n    wraps\n- e\n",
+            "- **File:** a\n- **Model:** b\n  - c\n    - d\n      wraps\n  - e\n",
+        ),
+        (
+            "**File:** a\n**Model:** b\n\n- c\n\n  more\n\n- d\n\nafter\n",
+            "- **File:** a\n- **Model:** b\n\n  - c\n\n    more\n\n  - d\n\nafter\n",
+        ),
+        (
+            "**File:** a\n**Model:** b\n- c\n\n  **Rule:** d\n  **Test:** e\n",
+            "- **File:** a\n- **Model:** b\n  - c\n\n"
+            "    - **Rule:** d\n    - **Test:** e\n",
+        ),
+    ],
+    ids=[
+        "deeper-label",
+        "shallower-label",
+        "wrapped-item",
+        "nested-items",
+        "blank-lines",
+        "labels-under-item",
+    ],
+)
+def test_metadata_labels_align_and_list_moves_whole(text: str, expected: str) -> None:
+    """Labels take the first's indent; the list keeps its relative indentation."""
+    assert "".join(process_lines(text.splitlines(keepends=True))) == expected
+
+
 def test_fix_warning_lines_skips_table_rows() -> None:
     """Test: Tables should not be converted to lists by fix_warning_lines."""
     input_lines = [

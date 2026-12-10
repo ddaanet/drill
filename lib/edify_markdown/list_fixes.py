@@ -166,40 +166,41 @@ def _collect_metadata_block(
     return metadata_lines, j, found_blank
 
 
-def _indent_following_lists(
-    lines: list[str], start_idx: int, result: list[str], indent: str
-) -> int:
-    """Indent list items that follow a metadata block indented by indent.
+def _indent_following_list(lines: list[str], start_idx: int, indent: str) -> None:
+    """Move the list at start_idx under a metadata block indented by indent.
 
-    A list item indented less lies outside the block's container and ends them.
-
-    Returns:
-        New index after processing
+    The list moves as one unit, in place: later items, and any line indented
+    more than the first item, keep their indentation relative to it. A first
+    item indented less than the block lies outside its container and stays.
     """
-    j = start_idx
-    while j < len(lines):
-        list_line = lines[j]
-        list_stripped = list_line.strip()
-
-        if list_stripped == "":
-            result.append(list_line)
-            j += 1
+    if start_idx >= len(lines):
+        return
+    first = _indent_of(lines[start_idx])
+    if len(first) < len(indent) or not _is_list_item(lines[start_idx][len(first) :]):
+        return
+    for j in range(start_idx, len(lines)):
+        line = lines[j]
+        if not line.strip():
+            continue
+        rest = line.removeprefix(first)
+        outside = not line.startswith(first)
+        if outside or not (rest[0].isspace() or _is_list_item(rest)):
             break
+        lines[j] = f"{indent}  {rest}"
 
-        outside = len(_indent_of(list_line)) < len(indent)
-        if outside or not re.match(r"^[-*] |^\d+\. ", list_stripped):
-            break
 
-        result.append(f"{indent}  {list_stripped}\n")
-        j += 1
-    return j
+def _is_list_item(text: str) -> bool:
+    """Tell whether text starts with a list marker."""
+    return bool(re.match(r"[-*] |\d+\. ", text))
 
 
 def fix_metadata_blocks(lines: list[str]) -> list[str]:
     """Convert **Label:** lines to list items, indent following lists.
 
-    Also indents any list items that follow the metadata block.
+    The labels of a block all take the first one's indent. Also indents the
+    list that follows the block.
     """
+    lines = list(lines)
     result = []
     i = 0
     pattern = r"^\*\*[A-Za-z][^*]+:\*\*|^\*\*[A-Za-z][^*]+\*\*:"
@@ -209,13 +210,15 @@ def fix_metadata_blocks(lines: list[str]) -> list[str]:
         if re.match(pattern, line.strip()):
             metadata_lines, j, found_blank = _collect_metadata_block(lines, i, pattern)
             if len(metadata_lines) >= 2:
+                indent = _indent_of(line)
                 for meta_line in metadata_lines:
                     stripped = meta_line.strip()
                     if stripped:
-                        result.append(f"{_indent_of(meta_line)}- {stripped}\n")
+                        result.append(f"{indent}- {stripped}\n")
                 if found_blank:
                     result.append("\n")
-                j = _indent_following_lists(lines, j, result, _indent_of(line))
+                # The moved lines are read next: they may hold further blocks
+                _indent_following_list(lines, j, indent)
                 i = j
                 continue
         result.append(line)
