@@ -90,6 +90,28 @@ def test_fix_warning_lines_handles_bracket_and_colon_prefix() -> None:
     assert fix_warning_lines(input_lines) == expected
 
 
+def test_fix_warning_lines_keeps_the_runs_indent() -> None:
+    """Test: an indented run becomes list items at the run's first indent."""
+    input_lines = [
+        "- item\n",
+        "  ✅ a\n",
+        "  ✅ b\n",
+    ]
+    expected = [
+        "- item\n",
+        "  - ✅ a\n",
+        "  - ✅ b\n",
+    ]
+    assert fix_warning_lines(input_lines) == expected
+
+
+def test_warning_run_in_a_list_item_stays_in_it() -> None:
+    """The converted run stays inside its list item through process_lines."""
+    text = "- item\n\n  ✅ a\n  ❌ b\n\n- Next\n"
+    expected = "- item\n\n  - ✅ a\n  - ❌ b\n\n- Next\n"
+    assert "".join(process_lines(text.splitlines(keepends=True))) == expected
+
+
 def test_metadata_list_indentation_works_with_metadata_blocks() -> None:
     """Test labels converted, following list indented, single label not."""
     input_lines = [

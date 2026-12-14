@@ -301,7 +301,7 @@ def fix_warning_lines(lines: list[str]) -> list[str]:
     Only converts groups of 2+ lines with similar prefix patterns.
     Skips lines already formatted as lists (-, *, numbered).
     """
-    result = []
+    result: list[str] = []
     i = 0
 
     while i < len(lines):
@@ -320,9 +320,10 @@ def fix_warning_lines(lines: list[str]) -> list[str]:
                     break
 
             if len(prefixed_lines) >= 2:
-                for pline in prefixed_lines:
-                    stripped = pline.strip()
-                    result.append(f"- {stripped}\n")
+                indent = _indent_of(line)
+                result.extend(
+                    f"{indent}- {pline.strip()}\n" for pline in prefixed_lines
+                )
                 i = j
                 continue
 
