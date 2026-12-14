@@ -1,3 +1,1 @@
-## Current task
-
-Umbrella rename: plan and constraints in `inbox/brief-edify-umbrella-rename.md`. The first open fork is unanswered (see the todo): do `markdown` and `token-counting` stay in `drill` or move out first.
+The backtick and list-item metadata fixes in the markdown fixer landed and were reviewed down to rare-input lows. The fixer todo items that remain are listed in the todo. First action: fix `fix_warning_lines` in `lib/edify_markdown/list_fixes.py`, which still moves a run of `✅` lines in a list item to column 0 (its todo entry's trigger has fired). Work test-first through a dispatched Sonnet agent, then review the commit with `edify:review`, declining mediums that only rest on rare inputs instead of refining them. The umbrella-rename fork put to my human partner is still unanswered; it does not block this item.
