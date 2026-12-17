@@ -204,6 +204,28 @@ def test_markdown_batch_processes_all_valid_files_despite_errors(
     assert valid3.read_text() == "## About `__main__.py`\n"
 
 
+def test_markdown_skips_and_reports_non_utf8_file(
+    tmp_path: Path,
+) -> None:
+    """Test: a non-UTF-8 file is left alone, reported, and the rest still run."""
+    before = tmp_path / "before.md"
+    bad = tmp_path / "bad.md"
+    after = tmp_path / "after.md"
+    before.write_text("## About __init__.py\n")
+    bad.write_bytes(b"\xff\xfe# x\n")
+    after.write_text("## About __name__.py\n")
+
+    result = run_script(f"{before}\n{bad}\n{after}\n")
+
+    assert before.read_text() == "## About `__init__.py`\n"
+    assert after.read_text() == "## About `__name__.py`\n"
+    assert bad.read_bytes() == b"\xff\xfe# x\n"
+    assert f"Error: {bad} " in result.stderr
+    assert "utf-8" in result.stderr.lower()
+    assert "Traceback" not in result.stderr
+    assert result.exit_code == 1
+
+
 def test_markdown_reports_multiple_processing_errors(
     tmp_path: Path,
 ) -> None:
