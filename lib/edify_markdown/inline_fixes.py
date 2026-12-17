@@ -30,7 +30,9 @@ def find_inline_code_spans(line: str) -> list[tuple[int, int]]:
     DESIGN DECISION (2026-01-06):
     A span with 3 backtick delimiters is protected only when its content holds
     no backtick and no word character follows its closing run (```inline```,
-    not ```x```y); otherwise it is IGNORED. Every other span is protected.
+    not ```x```y), or when its backticked content is padded the way CommonMark
+    needs to show them (see _is_plain_triple_span); otherwise it is IGNORED.
+    Every other span is protected.
 
     Rationale:
     - Single/double backtick spans like `code` and ``code`` are legitimate
@@ -38,9 +40,10 @@ def find_inline_code_spans(line: str) -> list[tuple[int, int]]:
     - Triple backtick sequences like ```python are fence markers that should
       be escaped by escape_inline_backticks() to prevent them from being
       interpreted as block delimiters
-    - A ```...``` span whose content holds backticks is almost always
+    - A ```...``` span whose unpadded content holds backticks is almost always
       fence markers in markdown about markdown, so it stays escapable; one
-      with plain content is valid inline code and passes through unchanged
+      with plain content, or padded backticked content, is valid inline code
+      and passes through unchanged
     - Four or more backticks are how inline code shows a ``` run, so they
       pair by CommonMark's rule alone
 

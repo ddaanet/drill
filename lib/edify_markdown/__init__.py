@@ -61,7 +61,7 @@ from edify_markdown.parsing import (
 #
 # Order: fix_markdown_code_blocks (repairs malformed nesting so segments parse
 # by CommonMark), then escape_inline_backticks, fix_dunder_references,
-# fix_metadata_blocks, fix_warning_lines, fix_nested_lists,
+# fix_metadata_segments, fix_warning_lines, fix_nested_lists,
 # fix_numbered_list_spacing, fix_backtick_spaces
 #
 

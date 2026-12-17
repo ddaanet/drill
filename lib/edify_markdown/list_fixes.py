@@ -148,6 +148,9 @@ def _collect_metadata_block(
 ) -> tuple[list[str], int, bool]:
     """Collect consecutive metadata lines and check for trailing blank.
 
+    A line whose index is in fenced ends the block: fenced lines are never
+    read as labels.
+
     Returns:
         (metadata_lines, next_idx, has_blank_line_after)
     """
