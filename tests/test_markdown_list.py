@@ -429,29 +429,64 @@ def test_label_run_indented_four_spaces_becomes_a_column_zero_list() -> None:
     [
         (
             "- item\n  continuation\n      **File:** x\n      **Model:** y\n",
-            "- item\n  continuation\n      - **File:** x\n      - **Model:** y\n",
+            "- item\n  continuation\n  - **File:** x\n  - **Model:** y\n",
         ),
         (
             "- item\n  continuation\n      ✅ a\n      ❌ b\n",
-            "- item\n  continuation\n      - ✅ a\n      - ❌ b\n",
+            "- item\n  continuation\n  - ✅ a\n  - ❌ b\n",
         ),
         (
             "- item\n  ```\n  code\n  ```\n      ✅ a\n      ❌ b\n",
-            "- item\n  ```\n  code\n  ```\n      - ✅ a\n      - ❌ b\n",
+            "- item\n  ```\n  code\n  ```\n- ✅ a\n- ❌ b\n",
         ),
         (
             "- item\n  ```\nbody at col 0\n  ```\n      ✅ a\n      ❌ b\n",
-            "- item\n  ```\nbody at col 0\n  ```\n      - ✅ a\n      - ❌ b\n",
+            "- item\n  ```\nbody at col 0\n  ```\n- ✅ a\n- ❌ b\n",
+        ),
+        (
+            "- item\n  ```\n  code\n  ```\n    ✅ a\n    ❌ b\n",
+            "- item\n  ```\n  code\n  ```\n    - ✅ a\n    - ❌ b\n",
+        ),
+        (
+            "- item\n  ```\nbody at col 0\n  ```\n    ✅ a\n    ❌ b\n",
+            "- item\n  ```\nbody at col 0\n  ```\n    - ✅ a\n    - ❌ b\n",
         ),
         (
             "- item\n\n```\ncode\n```\n    ✅ a\n    ❌ b\n",
             "- item\n\n```\ncode\n```\n- ✅ a\n- ❌ b\n",
         ),
     ],
-    ids=["label-continuation", "warning-continuation", "fence", "fence-body-0", "out"],
+    ids=[
+        "label-continuation",
+        "warning-continuation",
+        "fence",
+        "fence-body-0",
+        "fence-shallow",
+        "fence-body-0-shallow",
+        "out",
+    ],
 )
-def test_deep_run_keeps_its_indent_in_an_enclosing_item(
+def test_deep_run_in_an_item_takes_its_column(text: str, expected: str) -> None:
+    """A continuation moves to the content column, code past a fence to 0."""
+    assert _processed(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "1. item\n\n  para\n\n    ✅ a\n    ❌ b\n",
+            "1. item\n\n  para\n\n- ✅ a\n- ❌ b\n",
+        ),
+        (
+            "- item one\n\n    text\n\n        ⚠️ first\n        ⚠️ second\n",
+            "- item one\n\n    text\n\n- ⚠️ first\n- ⚠️ second\n",
+        ),
+    ],
+    ids=["item-ended", "code-in-item"],
+)
+def test_deep_run_outside_a_live_item_becomes_a_column_zero_list(
     text: str, expected: str
 ) -> None:
-    """The look-back climbs continuation lines and fences to the item."""
+    """An ended item, or code inside one, holds no list: the run goes to 0."""
     assert _processed(text) == expected

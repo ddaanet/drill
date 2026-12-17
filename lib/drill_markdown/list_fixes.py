@@ -324,21 +324,33 @@ def _marker_indent(lines: list[str], idx: int, fenced: frozenset[int]) -> str:
     an item's continuation lines, until a list item whose content starts at or
     left of the run, or column 0. Of the fenced lines (the indexes in fenced)
     it reads only the fence lines: a fence's body says nothing of the list.
+    An item a line after a blank line ended, by starting left of its content,
+    is climbed past. A run four columns or more right of the content of the
+    item that holds it continues a paragraph straight after one, and the list
+    moves to the content column; after a blank or a fence it is code in the
+    item, and the list sits at column 0.
     """
     indent = _indent_of(lines[idx])
     if len(indent) < 4:
         return indent
     level = len(indent)
+    ended_left_of = level
     for j in range(idx - 1, -1, -1):
         line = lines[j]
         text = line.lstrip()
         if not text or (j in fenced and not text.startswith(("```", "~~~"))):
             continue
         width = len(line) - len(text)
+        if j > 0 and not lines[j - 1].strip():
+            ended_left_of = min(ended_left_of, width)
         if width >= level:
             continue
-        if _is_list_item(text) and width + text.index(" ") + 1 <= len(indent):
-            return indent
+        content = width + text.index(" ") + 1 if _is_list_item(text) else None
+        if content is not None and content <= min(len(indent), ended_left_of):
+            if len(indent) - content < 4:
+                return indent
+            in_paragraph = lines[idx - 1].strip() and idx - 1 not in fenced
+            return " " * content if in_paragraph else ""
         if width == 0:
             return ""
         level = width
