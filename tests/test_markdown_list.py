@@ -509,8 +509,23 @@ def test_deep_run_finds_a_loose_or_wide_item(text: str, expected: str) -> None:
             "1.  one\n10.  ten\n     - ✅ a\n     - ❌ b\n",
         ),
         ("   -  foo\n    ✅ a\n    ❌ b\n", "   -  foo\n      - ✅ a\n      - ❌ b\n"),
+        (
+            "- x\n  -    foo\n\n    ✅ a\n    ❌ b\n",
+            "- x\n  -    foo\n\n    - ✅ a\n    - ❌ b\n",
+        ),
+        (
+            "- x\n\n  -    foo\n\n    ✅ a\n    ❌ b\n",
+            "- x\n\n  -    foo\n\n    - ✅ a\n    - ❌ b\n",
+        ),
     ],
-    ids=["lazy", "after-blank", "aligned-ordered", "indented-marker"],
+    ids=[
+        "lazy",
+        "after-blank",
+        "aligned-ordered",
+        "indented-marker",
+        "outer-item",
+        "outer-loose",
+    ],
 )
 def test_deep_run_short_of_a_wide_content_column(text: str, expected: str) -> None:
     """A lazy line short of the content moves to it; after a blank it is code."""

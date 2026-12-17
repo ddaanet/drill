@@ -333,8 +333,8 @@ def _marker_indent(lines: list[str], idx: int, fenced: frozenset[int]) -> str:
     if len(indent) < 4:
         return indent
     level = len(indent)
-    ended_left_of = len(lines[idx])
     in_paragraph = bool(lines[idx - 1].strip()) and idx - 1 not in fenced
+    ended_left_of = len(lines[idx]) if in_paragraph else level
     for j in range(idx - 1, -1, -1):
         line = lines[j]
         text = line.lstrip()
