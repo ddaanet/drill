@@ -202,6 +202,42 @@ def test_metadata_labels_align_and_list_moves_whole(text: str, expected: str) ->
     assert "".join(process_lines(text.splitlines(keepends=True))) == expected
 
 
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "**File:** a\n**Model:** b\n- c\n\n  ```python\n  x = 1\n  ```\n\n- d\n",
+            "- **File:** a\n- **Model:** b\n  - c\n\n    ```python\n    x = 1\n"
+            "    ```\n\n  - d\n",
+        ),
+        (
+            "**File:** a\n**Model:** b\n- c\n  ```python\n  x = 1\n  ```\n- d\n",
+            "- **File:** a\n- **Model:** b\n  - c\n    ```python\n    x = 1\n"
+            "    ```\n  - d\n",
+        ),
+        (
+            "**File:** a\n**Model:** b\n\n- c\n\n  ```\n  x\n  ```\n  more\n- d\n",
+            "- **File:** a\n- **Model:** b\n\n  - c\n\n    ```\n    x\n    ```\n"
+            "    more\n  - d\n",
+        ),
+        (
+            "**File:** a\n**Model:** b\n- c\n\n```python\nx = 1\n```\n",
+            "- **File:** a\n- **Model:** b\n  - c\n\n```python\nx = 1\n```\n",
+        ),
+        (
+            "**File:** a\n**Model:** b\n- c\n  ```markdown\n  **Rule:** x\n"
+            "  **Test:** y\n  ```\n",
+            "- **File:** a\n- **Model:** b\n  - c\n    ```markdown\n"
+            "    - **Rule:** x\n    - **Test:** y\n    ```\n",
+        ),
+    ],
+    ids=["blank-around", "tight", "text-after", "outside-item", "markdown-fence"],
+)
+def test_fence_under_a_moved_item_moves_with_it(text: str, expected: str) -> None:
+    """A fence in a shifted item shifts with it; a fence outside the list stays."""
+    assert "".join(process_lines(text.splitlines(keepends=True))) == expected
+
+
 def test_fix_warning_lines_skips_table_rows() -> None:
     """Test: Tables should not be converted to lists by fix_warning_lines."""
     input_lines = [

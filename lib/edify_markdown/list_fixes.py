@@ -7,14 +7,16 @@ backtick spaces.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from typing import Final
 
-from edify_markdown.fences import iter_fence_state
+from edify_markdown.fences import Segment, iter_fence_state
 from edify_markdown.inline_fixes import (
     find_inline_code_spans,
     map_outside_wrapped,
     map_spans,
 )
+from edify_markdown.parsing import flatten_segments
 
 # Characters that indicate tree diagrams
 _TREE_CHARS: Final = ["├", "└", "│"]
@@ -142,7 +144,7 @@ def _is_similar_prefix(p1: str | None, p2: str | None) -> bool:
 
 
 def _collect_metadata_block(
-    lines: list[str], start_idx: int, pattern: str
+    lines: list[str], start_idx: int, pattern: str, fenced: frozenset[int]
 ) -> tuple[list[str], int, bool]:
     """Collect consecutive metadata lines and check for trailing blank.
 
@@ -154,6 +156,8 @@ def _collect_metadata_block(
     found_blank = False
     while j < len(lines):
         next_line = lines[j]
+        if j in fenced:
+            break
         if re.match(pattern, next_line.strip()):
             metadata_lines.append(next_line)
             j += 1
@@ -194,11 +198,15 @@ def _is_list_item(text: str) -> bool:
     return bool(re.match(r"[-*] |\d+\. ", text))
 
 
-def fix_metadata_blocks(lines: list[str]) -> list[str]:
+def fix_metadata_blocks(
+    lines: list[str], fenced: frozenset[int] = frozenset()
+) -> list[str]:
     """Convert **Label:** lines to list items, indent following lists.
 
     The labels of a block all take the first one's indent. Also indents the
-    list that follows the block.
+    list that follows the block, fenced lines (the indexes in fenced) included:
+    a fenced block under a moved item moves with it, whole, or stays when the
+    list ends before it. Fenced lines are never read as labels.
     """
     lines = list(lines)
     result = []
@@ -207,8 +215,10 @@ def fix_metadata_blocks(lines: list[str]) -> list[str]:
 
     while i < len(lines):
         line = lines[i]
-        if re.match(pattern, line.strip()):
-            metadata_lines, j, found_blank = _collect_metadata_block(lines, i, pattern)
+        if i not in fenced and re.match(pattern, line.strip()):
+            metadata_lines, j, found_blank = _collect_metadata_block(
+                lines, i, pattern, fenced
+            )
             if len(metadata_lines) >= 2:
                 indent = _indent_of(line)
                 for meta_line in metadata_lines:
@@ -223,6 +233,30 @@ def fix_metadata_blocks(lines: list[str]) -> list[str]:
                 continue
         result.append(line)
         i += 1
+    return result
+
+
+def fix_metadata_segments(segments: list[Segment]) -> list[Segment]:
+    """Apply fix_metadata_blocks across the segments, as one document.
+
+    A list moved after a metadata block runs on through protected segments, so
+    the fenced blocks of its items move with them. The fix keeps each segment's
+    line count: it converts and indents lines, and never adds or removes one.
+    """
+    lines = flatten_segments(segments)
+    fenced: set[int] = set()
+    start = 0
+    for segment in segments:
+        if not segment.processable:
+            fenced.update(range(start, start + len(segment.lines)))
+        start += len(segment.lines)
+    fixed = fix_metadata_blocks(lines, frozenset(fenced))
+    result = []
+    start = 0
+    for segment in segments:
+        end = start + len(segment.lines)
+        result.append(replace(segment, lines=fixed[start:end]))
+        start = end
     return result
 
 
