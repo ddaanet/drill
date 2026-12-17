@@ -10,13 +10,13 @@ import re
 from dataclasses import replace
 from typing import Final
 
-from edify_markdown.fences import Segment, iter_fence_state
-from edify_markdown.inline_fixes import (
+from drill_markdown.fences import Segment, iter_fence_state
+from drill_markdown.inline_fixes import (
     find_inline_code_spans,
     map_outside_wrapped,
     map_spans,
 )
-from edify_markdown.parsing import flatten_segments
+from drill_markdown.parsing import flatten_segments
 
 # Characters that indicate tree diagrams
 _TREE_CHARS: Final = ["├", "└", "│"]

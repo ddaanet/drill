@@ -6,7 +6,7 @@ import pytest
 
 from tests.markdown_script import md
 
-fences = importlib.import_module("edify_markdown.fences")
+fences = importlib.import_module("drill_markdown.fences")
 process_lines = md.process_lines
 
 

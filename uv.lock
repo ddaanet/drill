@@ -12,7 +12,7 @@ wheels = [
 ]
 
 [[package]]
-name = "edify-dev"
+name = "drill-dev"
 version = "0"
 source = { virtual = "." }
 

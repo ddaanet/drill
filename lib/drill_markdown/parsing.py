@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from edify_markdown.fences import (
+from drill_markdown.fences import (
     Container,
     FencedBlock,
     Segment,

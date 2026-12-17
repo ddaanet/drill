@@ -1,8 +1,8 @@
 # Agent Instructions
 
-Edify is a Claude Code plugin of working-discipline skills for an orchestrating
-agent, plus two standard-library scripts (`edify-markdown`'s modules are in
-`lib/edify_markdown/`).
+drill is a Claude Code plugin of working-discipline skills for an orchestrating
+agent, plus two standard-library scripts (`drill-markdown`'s modules are in
+`lib/drill_markdown/`).
 
 Conventions shared across every repository mounting the `ddaanet` memory tier:
 
@@ -238,22 +238,22 @@ unnecessary `git stash` diagnostic cycle.
 ## CLI
 
 No installed command line. The plugin ships two scripts in `bin/`, run by name
-(the plugin's `bin/` is on PATH) and standard library only: `edify-markdown`
+(the plugin's `bin/` is on PATH) and standard library only: `drill-markdown`
 (reads markdown paths on stdin, fixes structural defects in place) and
-`edify-count-tokens` (counts file tokens with the Anthropic `count_tokens`
-endpoint). `edify-markdown`'s modules are in `lib/edify_markdown/`.
+`drill-count-tokens` (counts file tokens with the Anthropic `count_tokens`
+endpoint). `drill-markdown`'s modules are in `lib/drill_markdown/`.
 
 ## Skills
 
-In `skills/`, invoked as `/edify:<name>`.
+In `skills/`, invoked as `/drill:<name>`.
 
 - `release` — release `dev` onto `main` through the review cascade.
 - `review` — the per-commit review loop: review each commit as it lands, triage,
   fix.
 - `dispatch` — rules for dispatching subagents: boundaries, model tiering,
   self-contained prompts, collecting replies.
-- `markdown` — run `edify-markdown` on agent-written markdown.
-- `token-counting` — run `edify-count-tokens`.
+- `markdown` — run `drill-markdown` on agent-written markdown.
+- `token-counting` — run `drill-count-tokens`.
 - `ground` — ground a methodology in external research before asserting it.
 
 The one agent, `brainstorm-name`, is in `agents/`.

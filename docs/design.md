@@ -1,6 +1,6 @@
-# Edify — Living Design
+# drill — Living Design
 
-Edify is a Claude Code plugin of working-discipline skills for an orchestrating
+drill is a Claude Code plugin of working-discipline skills for an orchestrating
 agent: how to release, how to review each commit, how to dispatch subagents, and
 two small tools for agent-written files. Everything it ships is prose or a
 standard-library script, one of them with a `lib/` package; there is no
@@ -20,9 +20,9 @@ what is true now.
   boundaries and reuse, a model tier per task, self-contained prompts, naming,
   and collecting replies (skill `dispatch`).
 - FR-4: Repair the recurring structural defects of agent-written markdown in
-  place (skill `markdown`, script `bin/edify-markdown`).
+  place (skill `markdown`, script `bin/drill-markdown`).
 - FR-5: Count the tokens of files with the Anthropic `count_tokens` endpoint
-  (skill `token-counting`, script `bin/edify-count-tokens`).
+  (skill `token-counting`, script `bin/drill-count-tokens`).
 - FR-6: Ground a claim with external research before asserting methodology
   (skill `ground`), and brainstorm names in a clean context (agent
   `brainstorm-name`).
@@ -65,11 +65,11 @@ root: `.claude-plugin/plugin.json`, `skills/`, `agents/`, and `bin/` with the
   was loaded; a dispatch that depends on a clean context leaves it out.
 - Skill `markdown` names the moment (agent-produced markdown with keyword lists
   lacking bullets, mis-quoted backticks or fence markers) and runs
-  `edify-markdown` by name (the plugin's `bin/` is on PATH) on the files just
+  `drill-markdown` by name (the plugin's `bin/` is on PATH) on the files just
   written. The script reads paths on stdin and rewrites in place.
-- Skill `token-counting` documents `bin/edify-count-tokens`, which posts to the
+- Skill `token-counting` documents `bin/drill-count-tokens`, which posts to the
   `count_tokens` endpoint and reads the key from the environment or
-  `~/.config/edify/config.toml` (the config file needs Python 3.11 or later).
+  `~/.config/drill/config.toml` (the config file needs Python 3.11 or later).
 - Skill `ground` and its `references/` carry the grounding criteria.
 - Agent `brainstorm-name` delegates name brainstorming to a clean context to
   avoid anchoring.
@@ -87,14 +87,19 @@ root: `.claude-plugin/plugin.json`, `skills/`, `agents/`, and `bin/` with the
   whose deliverable is itself a long document names an output file, because a
   reply is cut near 4000 characters. A reviewer with no `Write` tool returns its
   report in parts under that size with a fixed end marker.
-- D-4: Scripts use the standard library only: `edify-count-tokens` is a single
-  file and `edify-markdown` an entry script over its `lib/edify_markdown/`
+- D-4: Scripts use the standard library only: `drill-count-tokens` is a single
+  file and `drill-markdown` an entry script over its `lib/drill_markdown/`
   package; the token counter keeps no cache, since a count is one request and a
   stale count is worse than none.
 - D-5: Skills that wrap a script name the moment and run the script by name, the
   plugin's `bin/` being on PATH; nothing runs implicitly.
 - D-6: Facts about Claude Code's behaviour live in the skill that acts on them,
   as `references/` nodes written in the skill's voice, not as repository memory.
+- D-7: The plugin is named `drill`, not `edify`. Edify is the umbrella name of
+  the whole system; this plugin is one part of it, so it takes a name of its own
+  (brief at `plans/brief-edify-umbrella-rename.md`). Skills are invoked as
+  `/drill:<name>`, the scripts are `drill-markdown` and `drill-count-tokens`, and
+  the config file is `~/.config/drill/config.toml`.
 
 ## 5. Rejected alternatives
 

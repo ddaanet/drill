@@ -35,7 +35,7 @@ def test_script_is_executable_with_python_shebang() -> None:
 
 def test_script_and_lib_parse_as_python_3_9() -> None:
     """Test: macOS /usr/bin/python3 is 3.9, so no newer grammar appears."""
-    sources = [SCRIPT, *sorted((LIB / "edify_markdown").glob("*.py"))]
+    sources = [SCRIPT, *sorted((LIB / "drill_markdown").glob("*.py"))]
     assert len(sources) > 1
     for source in sources:
         text = source.read_text()

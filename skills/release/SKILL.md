@@ -1,6 +1,6 @@
 ---
 name: release
-description: "Releases `dev` onto `main` through the full cascade: /simplify, the Fable and Codex astra release reviews, triage and parallel fixes, a medium loop until only lows remain, then push, preflight and `just release`. Use when the user runs /edify:release or asks for a release, and when a continuation resumes one. Not for the per-commit review, which is edify:review."
+description: "Releases `dev` onto `main` through the full cascade: /simplify, the Fable and Codex astra release reviews, triage and parallel fixes, a medium loop until only lows remain, then push, preflight and `just release`. Use when the user runs /drill:release or asks for a release, and when a continuation resumes one. Not for the per-commit review, which is drill:review."
 ---
 
 # Release
@@ -10,7 +10,7 @@ follow it with no edit in between. Switch branches only where section 6 says to.
 
 ## 1. Where the ritual stands
 
-A frame whose task or todo opens with "resume `/edify:release` at step N":
+A frame whose task or todo opens with "resume `/drill:release` at step N":
 resume at that step with the state the frame records. Otherwise the delta is
 `git log --oneline main..dev`; an empty delta ends the ritual with that report.
 
@@ -116,7 +116,7 @@ pass done (step 4's, and each round of step 5). At each one, hand the work off
 when the session has grown long, by the first line that applies:
 
 - No agents running: `/handoff:handoff` with `clear` and `continue`.
-  Its task text opens with "resume `/edify:release` at step N" and records what
+  Its task text opens with "resume `/drill:release` at step N" and records what
   each review found, what is fixed and what is still open.
 - Agents running: `/handoff:precompact` with `compact: true` and
   `continue`. Its todo opens with the same resume line and lists each running

@@ -33,6 +33,49 @@ Thesis: reliable memory lets lessons accumulate, and a lesson graduates accordin
 - Adding a dependency to edify later only reaches users after `claude plugin update edify` and `/reload-plugins`.
 - In the marketplace, `README.md` and `marketplace.json` must stay in sync: add sections for `drill` and the `edify` meta-plugin.
 
+### Open: what existing `edify` installs receive (second fork)
+
+2026-12-17. A user who installed the current `edify` plugin runs
+`claude plugin update edify` after the umbrella lands. The marketplace
+`renames` map (`.claude-plugin/marketplace.json` in `ddaanet/claude-plugins`,
+currently `autodrive-handoff` → `handoff`) redirects an old name to a new one.
+It cannot be used for `edify` → `drill`, because `edify` stays listed as the
+meta-plugin (stated in the task file; not probed against Claude Code). So the
+same installed name changes meaning: it was the discipline skills, it becomes
+the bundle.
+
+What the user sees after the update:
+
+- The skills now come from `drill`, pulled in as a dependency, so `/edify:release`
+  becomes `/drill:release` (and likewise `review`, `dispatch`, `ground`,
+  `markdown`, `token-counting`). The `edify:` names stop resolving whichever
+  option is chosen.
+- Under the bundle, they also get `handoff`, `gitlore`, `craft`,
+  `shell-scripting`, `prohibitions`, `sandbox-lies`, `plugin-craft`, `onekeys`,
+  `ghmem`. These bring hooks (`SessionStart`, prompt hooks), not only skills.
+
+Options:
+
+1. **Accept.** The update delivers the bundle and the `drill:` names. The
+   README and the release note for the first umbrella version say so. Cost:
+   anyone who wanted only the discipline skills gets hooks they did not ask for
+   and must install `drill` alone and uninstall `edify`. Number of installs
+   other than my human partner's: not known; check before deciding.
+2. **Two-step.** Release a last `edify` version that keeps the skills and says,
+   in its description and a `SessionStart` notice, that it is becoming the
+   bundle and that `drill` is the plugin to install for the skills alone. Ship
+   the meta-plugin in a later version, after `drill` exists in the marketplace.
+   Cost: one more release of a plugin about to be replaced, and the notice only
+   reaches users who update in between.
+3. **Name the bundle differently.** Add `"edify": "drill"` to `renames`, valid
+   because `edify` is no longer listed, and give the meta-plugin another plugin
+   name. Existing installs move to `drill` with only the skills. Contradicts the
+   decision that Edify is the plugin name of the whole system; listed because it
+   is the one option that avoids the silent change.
+
+Decided 2026-12-17 by my human partner: option 1. Existing installs receive the
+bundle; the README and the first umbrella release note say so.
+
 ### Rejected approaches
 
 - "Software factory": now means a throughput pipeline with no human review (StrongDM, Factory.ai). It is the opposite of an operator-centric harness.

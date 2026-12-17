@@ -1,1 +1,1 @@
-"""Tests for edify."""
+"""Tests for drill."""

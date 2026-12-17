@@ -1,6 +1,6 @@
 ---
 name: review
-description: "Runs the per-commit review loop: a delegated medium code review of each commit as it lands, triage of its findings, and fix commits reviewed the same way until only lows remain. Use right after a commit that adds, changes or deletes content lands. Not for the pre-release review, which is edify:release."
+description: "Runs the per-commit review loop: a delegated medium code review of each commit as it lands, triage of its findings, and fix commits reviewed the same way until only lows remain. Use right after a commit that adds, changes or deletes content lands. Not for the pre-release review, which is drill:release."
 ---
 
 # Per-commit review
@@ -8,7 +8,7 @@ description: "Runs the per-commit review loop: a delegated medium code review of
 ## Where reviews happen
 
 Each commit is reviewed as it lands. Work happens on `dev`; a release is a
-review of `dev` against `main`, run by `edify:release`. A plan whose
+review of `dev` against `main`, run by `drill:release`. A plan whose
 multi-commit change needs a review of its own names a separate branch, and the
 user's approval of the plan is the prompt to create it, so branch-diffing tools
 (`/codex:review`, anything expecting a PR) have a base.

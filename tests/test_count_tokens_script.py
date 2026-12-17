@@ -1,4 +1,4 @@
-"""Tests for bin/edify-count-tokens, run as a subprocess against a fake API."""
+"""Tests for bin/drill-count-tokens, run as a subprocess against a fake API."""
 
 # ruff: noqa: D102, D103, D107
 
@@ -16,7 +16,7 @@ import pytest
 
 from tests.markdown_script import REPO_ROOT
 
-SCRIPT = REPO_ROOT / "bin" / "edify-count-tokens"
+SCRIPT = REPO_ROOT / "bin" / "drill-count-tokens"
 
 MODELS = [
     {"id": "claude-sonnet-4-20250514", "created_at": "2025-05-14T00:00:00Z"},
@@ -113,7 +113,7 @@ def run(
 
 
 def write_config(home: Path, text: str) -> None:
-    config = home / ".config" / "edify" / "config.toml"
+    config = home / ".config" / "drill" / "config.toml"
     config.parent.mkdir(parents=True)
     config.write_text(text)
 
@@ -284,7 +284,7 @@ def test_missing_key_errors_without_calling_api(
     assert result.stdout == ""
     assert "Error: Authentication failed" in result.stderr
     assert "ANTHROPIC_API_KEY" in result.stderr
-    assert "~/.config/edify/config.toml" in result.stderr
+    assert "~/.config/drill/config.toml" in result.stderr
     assert api.requests == []
 
 

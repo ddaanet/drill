@@ -3,7 +3,7 @@
 # Python; the plugin's scripts run on the system python3, standard library only,
 # from 3.9, which ruff's `per-file-target-version` holds them to.
 [project]
-name = "edify-dev"
+name = "drill-dev"
 version = "0"
 requires-python = ">=3.14"
 
@@ -14,7 +14,7 @@ dev = ["rumdl==0.2.74", "pytest==9.0.2", "ruff==0.15.5", "mypy==1.19.1", "pyyaml
 package = false
 
 [tool.ruff]
-extend-include = ["bin/edify-markdown", "bin/edify-count-tokens"]
+extend-include = ["bin/drill-markdown", "bin/drill-count-tokens"]
 exclude = [".claude", "plans/prototypes"]
 output-format = "concise"
 unsafe-fixes = true
@@ -75,7 +75,7 @@ convention = "pep257"
 
 [tool.mypy]
 scripts_are_modules = true
-files = ["bin/edify-markdown", "bin/edify-count-tokens", "lib", "tests"]
+files = ["bin/drill-markdown", "bin/drill-count-tokens", "lib", "tests"]
 strict = true
 extra_checks = true
 error_summary = false
