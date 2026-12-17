@@ -7,10 +7,18 @@ backtick spaces.
 from __future__ import annotations
 
 import re
-from typing import Final
+from dataclasses import replace
+from typing import TYPE_CHECKING, Final
 
-from edify_markdown.fences import iter_fence_state
-from edify_markdown.inline_fixes import map_outside_wrapped, map_spans
+from drill_markdown.fences import Segment, iter_fence_state
+from drill_markdown.inline_fixes import (
+    find_inline_code_spans,
+    map_outside_wrapped,
+)
+from drill_markdown.parsing import flatten_segments
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # Characters that indicate tree diagrams
 _TREE_CHARS: Final = ["├", "└", "│"]
@@ -138,9 +146,12 @@ def _is_similar_prefix(p1: str | None, p2: str | None) -> bool:
 
 
 def _collect_metadata_block(
-    lines: list[str], start_idx: int, pattern: str
+    lines: list[str], start_idx: int, pattern: str, fenced: frozenset[int]
 ) -> tuple[list[str], int, bool]:
     """Collect consecutive metadata lines and check for trailing blank.
+
+    A line whose index is in fenced ends the block: fenced lines are never
+    read as labels.
 
     Returns:
         (metadata_lines, next_idx, has_blank_line_after)
@@ -150,6 +161,8 @@ def _collect_metadata_block(
     found_blank = False
     while j < len(lines):
         next_line = lines[j]
+        if j in fenced:
+            break
         if re.match(pattern, next_line.strip()):
             metadata_lines.append(next_line)
             j += 1
@@ -162,56 +175,148 @@ def _collect_metadata_block(
     return metadata_lines, j, found_blank
 
 
-def _indent_following_lists(lines: list[str], start_idx: int, result: list[str]) -> int:
-    """Indent list items that follow a metadata block.
+def _indent_following_list(
+    lines: list[str], start_idx: int, indent: str, fenced: frozenset[int]
+) -> None:
+    """Move the list at start_idx under a metadata block indented by indent.
 
-    Returns:
-        New index after processing
+    The list moves as one unit, in place: later items, and any line indented
+    more than the first item, keep their indentation relative to it. A first
+    item indented less than the block lies outside its container and stays.
+    The unit ends at a line indented less than the first item, and at an item
+    of the other kind (bullet or ordered) straight after a blank line: that
+    one opens a separate list. A fenced block that opens inside the unit moves
+    through its closing line, lines left of the first item's column included.
     """
-    j = start_idx
-    while j < len(lines):
-        list_line = lines[j]
-        list_stripped = list_line.strip()
-
-        if list_stripped == "":
-            result.append(list_line)
-            j += 1
+    if start_idx >= len(lines):
+        return
+    first = _indent_of(lines[start_idx])
+    if len(first) < len(indent) or not _is_list_item(lines[start_idx][len(first) :]):
+        return
+    bullet = _is_bullet(lines[start_idx][len(first) :])
+    delta = len(indent) + 2 - len(first)
+    in_fence = False
+    after_blank = False
+    for j in range(start_idx, len(lines)):
+        line = lines[j]
+        in_fence = in_fence and j in fenced
+        if not line.strip():
+            after_blank = True
+            continue
+        if in_fence:
+            lines[j] = _shift(line, first, indent, delta)
+            continue
+        rest = line.removeprefix(first)
+        outside = not line.startswith(first)
+        if outside or not (rest[0].isspace() or _is_list_item(rest)):
             break
-
-        if not re.match(r"^[-*] |^\d+\. ", list_stripped):
+        if _is_list_item(rest) and after_blank and _is_bullet(rest) != bullet:
             break
+        after_blank = False
+        in_fence = j in fenced
+        lines[j] = f"{indent}  {rest}"
 
-        result.append(f"  {list_stripped}\n")
-        j += 1
-    return j
+
+def _shift(line: str, first: str, indent: str, delta: int) -> str:
+    """Shift a line of a fenced block by the move of the list around it."""
+    if line.startswith(first):
+        return f"{indent}  {line.removeprefix(first)}"
+    if delta >= 0:
+        return " " * delta + line
+    return line.removeprefix(" " * -delta)
 
 
-def fix_metadata_blocks(lines: list[str]) -> list[str]:
+def _is_bullet(text: str) -> bool:
+    """Tell whether a list item's marker is a bullet rather than a number."""
+    return text[0] in "-*"
+
+
+def _is_list_item(text: str) -> bool:
+    """Tell whether text starts with a list marker."""
+    return bool(re.match(r"[-*] |\d+\. ", text))
+
+
+def fix_metadata_blocks(lines: list[str], fenced: frozenset[int]) -> list[str]:
     """Convert **Label:** lines to list items, indent following lists.
 
-    Also indents any list items that follow the metadata block.
+    The labels of a block all take the first one's indent. Also indents the
+    list that follows the block, fenced lines (the indexes in fenced) included:
+    a fenced block under a moved item moves with it, whole, or stays when the
+    list ends before it. Fenced lines are never read as labels, nor a label
+    written four spaces deep: indented code or paragraph text.
     """
+    deep = {i for i, line in enumerate(lines) if _is_deep(line)}
+    lines = list(lines)
     result = []
     i = 0
     pattern = r"^\*\*[A-Za-z][^*]+:\*\*|^\*\*[A-Za-z][^*]+\*\*:"
 
     while i < len(lines):
         line = lines[i]
-        if re.match(pattern, line.strip()):
-            metadata_lines, j, found_blank = _collect_metadata_block(lines, i, pattern)
+        if i not in fenced and i not in deep and re.match(pattern, line.strip()):
+            metadata_lines, j, found_blank = _collect_metadata_block(
+                lines, i, pattern, fenced
+            )
             if len(metadata_lines) >= 2:
+                indent = _indent_of(line)
                 for meta_line in metadata_lines:
                     stripped = meta_line.strip()
                     if stripped:
-                        result.append(f"- {stripped}\n")
+                        result.append(f"{indent}- {stripped}\n")
                 if found_blank:
                     result.append("\n")
-                j = _indent_following_lists(lines, j, result)
+                # The moved lines are read next: they may hold further blocks
+                _indent_following_list(lines, j, indent, fenced)
                 i = j
                 continue
         result.append(line)
         i += 1
     return result
+
+
+def fix_metadata_segments(segments: list[Segment]) -> list[Segment]:
+    """Apply fix_metadata_blocks across the segments, as one document.
+
+    A list moved after a metadata block runs on through protected segments, so
+    the fenced blocks of its items move with them.
+    """
+    return _across_segments(segments, fix_metadata_blocks)
+
+
+def _across_segments(
+    segments: list[Segment],
+    fix: Callable[[list[str], frozenset[int]], list[str]],
+) -> list[Segment]:
+    """Apply fix to the lines of all segments, the protected ones fenced.
+
+    The fix keeps the line count: it converts and indents lines, and never
+    adds or removes one, so each segment takes back its own span.
+    """
+    lines = flatten_segments(segments)
+    fenced: set[int] = set()
+    start = 0
+    for segment in segments:
+        if not segment.processable:
+            fenced.update(range(start, start + len(segment.lines)))
+        start += len(segment.lines)
+    fixed = fix(lines, frozenset(fenced))
+    result = []
+    start = 0
+    for segment in segments:
+        end = start + len(segment.lines)
+        result.append(replace(segment, lines=fixed[start:end]))
+        start = end
+    return result
+
+
+def _is_deep(line: str) -> bool:
+    """Tell whether a line is indented four columns or more."""
+    return line.expandtabs(4).startswith("    ")
+
+
+def _indent_of(line: str) -> str:
+    """Return the whitespace a line starts with."""
+    return line[: len(line) - len(line.lstrip())]
 
 
 def fix_numbered_list_spacing(lines: list[str]) -> list[str]:
@@ -282,14 +387,15 @@ def fix_warning_lines(lines: list[str]) -> list[str]:
     - [TODO] Action item
 
     Only converts groups of 2+ lines with similar prefix patterns.
-    Skips lines already formatted as lists (-, *, numbered).
+    Skips lines already formatted as lists (-, *, numbered), and a run
+    indented four spaces or more: indented code or paragraph text.
     """
-    result = []
+    result: list[str] = []
     i = 0
 
     while i < len(lines):
         line = lines[i]
-        prefix = _extract_prefix(line)
+        prefix = None if _is_deep(line) else _extract_prefix(line)
 
         if prefix:
             prefixed_lines = [line]
@@ -303,9 +409,10 @@ def fix_warning_lines(lines: list[str]) -> list[str]:
                     break
 
             if len(prefixed_lines) >= 2:
-                for pline in prefixed_lines:
-                    stripped = pline.strip()
-                    result.append(f"- {stripped}\n")
+                indent = _indent_of(line)
+                result.extend(
+                    f"{indent}- {pline.strip()}\n" for pline in prefixed_lines
+                )
                 i = j
                 continue
 
@@ -325,7 +432,7 @@ def fix_nested_lists(lines: list[str]) -> list[str]:
             letter = match.group(1)
             content = match.group(2)
             num = ord(letter) - ord("a") + 1  # a=1, b=2, etc.
-            indent = line[: len(line) - len(line.lstrip())]
+            indent = _indent_of(line)
             result.append(f"{indent}{num}. {content}\n")
         else:
             result.append(line)
@@ -343,7 +450,8 @@ def fix_backtick_spaces(lines: list[str]) -> list[str]:
         `` ` blah` `` → `` `" blah"` `` (leading space now visible)
         `` `code` `` → `` `code` `` (unchanged if no spaces)
 
-    Skips a line with a backtick run next to a space: its spans may be mispaired.
+    Skips a line with a backtick run next to a space, or with a spaced edge
+    that touches outside text: its spans may be mispaired.
     """
     quoted = map_outside_wrapped(list(iter_fence_state(lines)), _quote_spans)
     # Agents write \` inside a code span, which closes it early, so the prose after
@@ -356,7 +464,17 @@ def fix_backtick_spaces(lines: list[str]) -> list[str]:
 
 def _quote_spans(text: str) -> str:
     """Quote the content of each single-backtick span in text."""
-    return map_spans(text, str, _quote_span)
+    spans = find_inline_code_spans(text)
+    if any(_is_mispaired(text, start, end) for start, end in spans):
+        return text
+    parts = []
+    pos = 0
+    for start, end in spans:
+        parts.append(text[pos:start])
+        parts.append(_quote_span(text[start:end]))
+        pos = end
+    parts.append(text[pos:])
+    return "".join(parts)
 
 
 def _quote_span(span: str) -> str:
@@ -369,3 +487,18 @@ def _quote_span(span: str) -> str:
     ):
         return f'`"{content}"`'
     return span
+
+
+def _is_mispaired(text: str, start: int, end: int) -> bool:
+    """Tell whether a span has outside text against its spaced edge.
+
+    A tick with a space inside and text outside reads as the other delimiter:
+    in `a `b` c`, the ticks around "a " are not a pair. Brackets, quotes,
+    emphasis markers and sentence punctuation may touch a span.
+    """
+    span = text[start:end]
+    before = text[:start].rstrip("([{\"'*_")
+    after = text[end:].lstrip(",.;:!?)]}\"'*_")
+    return (span[1] == " " and before[-1:].strip() != "") or (
+        span[-2] == " " and after[:1].strip() != ""
+    )

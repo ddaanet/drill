@@ -10,7 +10,7 @@ aren't valid markdown, such as:
 - Other structural patterns from Claude output
 
 Processing Pipeline:
-    Claude output → edify_markdown fixes → dprint formatting
+    Claude output → drill_markdown fixes → dprint formatting
 
 Future Direction:
     This should eventually evolve into a dprint plugin for better integration.
@@ -18,13 +18,13 @@ Future Direction:
 Usage:
     # Process single file
     from pathlib import Path
-    from edify_markdown import process_file
+    from drill_markdown import process_file
 
     filepath = Path("output.md")
     modified = process_file(filepath)  # Returns True if file was changed
 
     # Process lines in memory
-    from edify_markdown import process_lines
+    from drill_markdown import process_lines
 
     lines = ["**File:** test.md\n", "**Model:** Sonnet\n"]
     fixed_lines = process_lines(lines)
@@ -34,21 +34,22 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from edify_markdown.block_fixes import fix_markdown_code_blocks
-from edify_markdown.fences import Segment
-from edify_markdown.inline_fixes import (
+from drill_markdown.block_fixes import fix_markdown_code_blocks
+from drill_markdown.fences import Segment
+from drill_markdown.inline_fixes import (
     escape_inline_backticks,
     find_inline_code_spans,
     fix_dunder_references,
 )
-from edify_markdown.list_fixes import (
+from drill_markdown.list_fixes import (
     fix_backtick_spaces,
     fix_metadata_blocks,
+    fix_metadata_segments,
     fix_nested_lists,
     fix_numbered_list_spacing,
     fix_warning_lines,
 )
-from edify_markdown.parsing import (
+from drill_markdown.parsing import (
     apply_fix_to_segments,
     flatten_segments,
     parse_segments,
@@ -60,7 +61,7 @@ from edify_markdown.parsing import (
 #
 # Order: fix_markdown_code_blocks (repairs malformed nesting so segments parse
 # by CommonMark), then escape_inline_backticks, fix_dunder_references,
-# fix_metadata_blocks, fix_warning_lines, fix_nested_lists,
+# fix_metadata_segments, fix_warning_lines, fix_nested_lists,
 # fix_numbered_list_spacing, fix_backtick_spaces
 #
 
@@ -73,7 +74,7 @@ def process_lines(lines: list[str]) -> list[str]:
     segments = apply_fix_to_segments(
         segments, lambda ls: [fix_dunder_references(line) for line in ls]
     )
-    segments = apply_fix_to_segments(segments, fix_metadata_blocks)
+    segments = fix_metadata_segments(segments)
     segments = apply_fix_to_segments(segments, fix_warning_lines)
     segments = apply_fix_to_segments(segments, fix_nested_lists)
     segments = apply_fix_to_segments(segments, fix_numbered_list_spacing)
@@ -103,6 +104,7 @@ __all__ = [
     "fix_dunder_references",
     "fix_markdown_code_blocks",
     "fix_metadata_blocks",
+    "fix_metadata_segments",
     "fix_nested_lists",
     "fix_numbered_list_spacing",
     "fix_warning_lines",

@@ -102,7 +102,7 @@ on a clean context, such as `brainstorm-name`.
 The full suite is the gate's to run, once, before the commit. A dispatched
 implementer or reviewer runs the test files it touches and its mutants against
 those files, and its prompt says so; a background commit review runs no mutants
-(`edify:review`). The mutation step also runs the test files that exercise the
+(`drill:review`). The mutation step also runs the test files that exercise the
 subject, found by grep for the symbol name. Before a surviving mutant counts as
 a dead guard, it also runs against the test files that name the public functions
 or commands reaching the symbol: a guard pinned only there is real, and the
@@ -133,7 +133,7 @@ Agents report in their reply; git, session logs and agent messages hold the
 rest, so no report file is written by default. The exception: a dispatch whose
 deliverable is itself a long document keeps a report file, because agent replies
 are cut near 4000 characters; the Fable release review's findings file in
-`edify:release` is that case.
+`drill:release` is that case.
 
 A reviewer with no `Write` tool gets the report asked for at spawn in parts
 under 3500 characters, each part ending with a continuation line and the last

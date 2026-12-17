@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterator
 from re import Match
 from typing import Final
 
-from edify_markdown.fences import iter_fence_state, strip_quote
+from drill_markdown.fences import iter_fence_state, strip_quote
 
 
 def fix_dunder_references(line: str) -> str:
@@ -28,20 +28,24 @@ def find_inline_code_spans(line: str) -> list[tuple[int, int]]:
     Returns list of (start, end) tuples marking protected regions.
 
     DESIGN DECISION (2026-01-06):
-    Spans delimited by 1-2 backticks are always protected. A span with 3+
-    backtick delimiters is protected only when its content holds no backtick
-    and no word character follows its closing run (```inline```, not
-    ```x```y); otherwise it is IGNORED.
+    A span with 3 backtick delimiters is protected only when its content holds
+    no backtick and no word character follows its closing run (```inline```,
+    not ```x```y), or when its backticked content is padded the way CommonMark
+    needs to show them (see _is_plain_triple_span); otherwise it is IGNORED.
+    Every other span is protected.
 
     Rationale:
     - Single/double backtick spans like `code` and ``code`` are legitimate
       inline code that should be preserved
-    - Triple+ backtick sequences like ```python are fence markers that should
+    - Triple backtick sequences like ```python are fence markers that should
       be escaped by escape_inline_backticks() to prevent them from being
       interpreted as block delimiters
-    - A ```...``` span whose content holds backticks is almost always
+    - A ```...``` span whose unpadded content holds backticks is almost always
       fence markers in markdown about markdown, so it stays escapable; one
-      with plain content is valid inline code and passes through unchanged
+      with plain content, or padded backticked content, is valid inline code
+      and passes through unchanged
+    - Four or more backticks are how inline code shows a ``` run, so they
+      pair by CommonMark's rule alone
 
     CommonMark inline code span rules:
     - A backtick string is a run of one or more backtick characters
@@ -72,7 +76,7 @@ def find_inline_code_spans(line: str) -> list[tuple[int, int]]:
         # Search for closing backtick string of EXACT same length
         close_end = _find_closing_delimiter(line, i, delimiter_len)
         if close_end is not None and (
-            delimiter_len <= 2 or _is_plain_long_span(line, i, close_end, delimiter_len)
+            delimiter_len != 3 or _is_plain_triple_span(line, i, close_end)
         ):
             spans.append((start_pos, close_end))
             i = close_end
@@ -82,22 +86,22 @@ def find_inline_code_spans(line: str) -> list[tuple[int, int]]:
     return spans
 
 
-def _is_plain_long_span(
-    line: str, content_start: int, close_end: int, delimiter_len: int
-) -> bool:
-    """Tell a 3+ backtick inline span from two fence markers in prose.
+def _is_plain_triple_span(line: str, content_start: int, close_end: int) -> bool:
+    """Tell a triple-backtick inline span from two fence markers in prose.
 
     A span's content holds no backtick and touches both runs, with no
     whitespace inside either, and no word character follows its closing run.
     ```python and ```javascript, or ```python and close with ```, are two
-    markers; ```inline``` is a span.
+    markers; ```inline``` is a span. Content holding backticks is a span only
+    in the padded form CommonMark needs to show them, one space inside each
+    run and a backtick next to it: ``` `` ```.
     """
-    content = line[content_start : close_end - delimiter_len]
-    return (
-        "`" not in content
-        and content == content.strip()
-        and not line[close_end : close_end + 1].isalnum()
-    )
+    content = line[content_start : close_end - 3]
+    if line[close_end : close_end + 1].isalnum():
+        return False
+    if "`" in content:
+        return content.startswith(" `") and content.endswith("` ")
+    return content == content.strip()
 
 
 def _find_closing_delimiter(line: str, pos: int, length: int) -> int | None:

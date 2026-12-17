@@ -1,6 +1,6 @@
 ---
 name: review
-description: "Runs the per-commit review loop: a delegated medium code review of each commit as it lands, triage of its findings, and fix commits reviewed the same way until only lows remain. Use right after a commit that adds, changes or deletes content lands. Not for the pre-release review, which is edify:release."
+description: "Runs the per-commit review loop: a delegated medium code review of each commit as it lands, triage of its findings, and fix commits reviewed the same way until only lows remain. Use right after a commit that adds, changes or deletes content lands. Not for the pre-release review, which is drill:release."
 ---
 
 # Per-commit review
@@ -8,7 +8,7 @@ description: "Runs the per-commit review loop: a delegated medium code review of
 ## Where reviews happen
 
 Each commit is reviewed as it lands. Work happens on `dev`; a release is a
-review of `dev` against `main`, run by `edify:release`. A plan whose
+review of `dev` against `main`, run by `drill:release`. A plan whose
 multi-commit change needs a review of its own names a separate branch, and the
 user's approval of the plan is the prompt to create it, so branch-diffing tools
 (`/codex:review`, anything expecting a PR) have a base.
@@ -35,6 +35,17 @@ branches.
 3. Send out only the high and medium findings. The fix is a commit of its own.
 4. Review that fix commit the same way, and repeat until a pass returns only
    lows.
+
+A dispatched review follows three rules:
+
+- Brief the reviewer with the commit as the skill's argument
+  (`code-review medium <full sha>`), not as prose.
+- Tell it to check that its findings cite only files the commit's
+  `git show --name-only <sha>` lists, and to wait for the skill's result before
+  it reports: the skill forks into the background.
+- A run that fails the check, or never returns, is restarted by the main thread
+  as a fresh reviewer. The same agent's own reading of the diff is not the
+  loop's review.
 
 Doc drift is the exception: fix it without a re-review.
 

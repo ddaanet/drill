@@ -5,13 +5,14 @@ Handles nesting of markdown blocks containing inner fence markers.
 
 from __future__ import annotations
 
-from edify_markdown.fences import (
+from drill_markdown.fences import (
     Container,
     Fence,
     find_block_end,
     find_fenced_blocks,
     left_containers,
     read_line,
+    read_opener,
 )
 
 
@@ -35,7 +36,7 @@ def fix_markdown_code_blocks(lines: list[str]) -> list[str]:
 
     while i < len(lines):
         line = lines[i]
-        containers, fence = read_line(line, containers)
+        containers, fence = read_opener(lines, i, containers)
         if not fence or fence.deep:
             result.append(line)
             i += 1

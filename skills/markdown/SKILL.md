@@ -6,7 +6,7 @@ description: Fix structural defects in agent-written markdown files. Use after p
 # Markdown fixer
 
 Agent-produced markdown carries a few recurring structural defects that a
-formatter leaves alone. `edify-markdown` rewrites them in place.
+formatter leaves alone. `drill-markdown` rewrites them in place.
 
 It fixes:
 
@@ -23,10 +23,10 @@ It fixes:
 
 ## Run it
 
-`edify-markdown` is on PATH. Pass the file paths on stdin, one per line:
+`drill-markdown` is on PATH. Pass the file paths on stdin, one per line:
 
 ```bash
-printf '%s\n' path/one.md path/two.md | edify-markdown
+printf '%s\n' path/one.md path/two.md | drill-markdown
 ```
 
 It prints the path of each file it rewrote and nothing for a file already clean.

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Count the tokens of files with the Anthropic count_tokens endpoint.
 
-Usage: edify-count-tokens [--model haiku|sonnet|opus|ID] [--json] FILE...
+Usage: drill-count-tokens [--model haiku|sonnet|opus|ID] [--json] FILE...
 
 The key comes from ANTHROPIC_API_KEY, else `[anthropic] api_key` in
-~/.config/edify/config.toml. ANTHROPIC_BASE_URL overrides the endpoint base.
+~/.config/drill/config.toml. ANTHROPIC_BASE_URL overrides the endpoint base.
 Nothing is cached: every run asks the API.
 """
 
@@ -80,7 +80,7 @@ def resolve_api_key() -> str:
 def read_config_key() -> str:
     """Read `[anthropic] api_key` from the config file; empty when unusable."""
     config_home = os.environ.get("XDG_CONFIG_HOME") or str(Path.home() / ".config")
-    config_file = Path(config_home) / "edify" / "config.toml"
+    config_file = Path(config_home) / "drill" / "config.toml"
     if not config_file.exists():
         return ""
     try:
@@ -104,7 +104,7 @@ def auth_message(details: str | None) -> str:
     reason = f" ({details})" if details else ""
     return (
         f"Authentication failed{reason}. Set ANTHROPIC_API_KEY env var "
-        "or add [anthropic] api_key to ~/.config/edify/config.toml"
+        "or add [anthropic] api_key to ~/.config/drill/config.toml"
     )
 
 
