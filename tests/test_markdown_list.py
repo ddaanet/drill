@@ -422,3 +422,36 @@ def test_label_run_indented_four_spaces_becomes_a_column_zero_list() -> None:
     """The same holds for metadata labels."""
     text = "Results:\n    **File:** x\n    **Model:** y\n"
     assert _processed(text) == "Results:\n- **File:** x\n- **Model:** y\n"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "- item\n  continuation\n      **File:** x\n      **Model:** y\n",
+            "- item\n  continuation\n      - **File:** x\n      - **Model:** y\n",
+        ),
+        (
+            "- item\n  continuation\n      ✅ a\n      ❌ b\n",
+            "- item\n  continuation\n      - ✅ a\n      - ❌ b\n",
+        ),
+        (
+            "- item\n  ```\n  code\n  ```\n      ✅ a\n      ❌ b\n",
+            "- item\n  ```\n  code\n  ```\n      - ✅ a\n      - ❌ b\n",
+        ),
+        (
+            "- item\n  ```\nbody at col 0\n  ```\n      ✅ a\n      ❌ b\n",
+            "- item\n  ```\nbody at col 0\n  ```\n      - ✅ a\n      - ❌ b\n",
+        ),
+        (
+            "- item\n\n```\ncode\n```\n    ✅ a\n    ❌ b\n",
+            "- item\n\n```\ncode\n```\n- ✅ a\n- ❌ b\n",
+        ),
+    ],
+    ids=["label-continuation", "warning-continuation", "fence", "fence-body-0", "out"],
+)
+def test_deep_run_keeps_its_indent_in_an_enclosing_item(
+    text: str, expected: str
+) -> None:
+    """The look-back climbs continuation lines and fences to the item."""
+    assert _processed(text) == expected

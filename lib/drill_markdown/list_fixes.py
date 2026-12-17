@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from drill_markdown.fences import Segment, iter_fence_state
 from drill_markdown.inline_fixes import (
@@ -16,6 +16,9 @@ from drill_markdown.inline_fixes import (
     map_outside_wrapped,
 )
 from drill_markdown.parsing import flatten_segments
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 # Characters that indicate tree diagrams
 _TREE_CHARS: Final = ["├", "└", "│"]
@@ -253,7 +256,7 @@ def fix_metadata_blocks(lines: list[str], fenced: frozenset[int]) -> list[str]:
                 lines, i, pattern, fenced
             )
             if len(metadata_lines) >= 2:
-                indent = _marker_indent(lines, i)
+                indent = _marker_indent(lines, i, fenced)
                 for meta_line in metadata_lines:
                     stripped = meta_line.strip()
                     if stripped:
@@ -273,8 +276,27 @@ def fix_metadata_segments(segments: list[Segment]) -> list[Segment]:
     """Apply fix_metadata_blocks across the segments, as one document.
 
     A list moved after a metadata block runs on through protected segments, so
-    the fenced blocks of its items move with them. The fix keeps each segment's
-    line count: it converts and indents lines, and never adds or removes one.
+    the fenced blocks of its items move with them.
+    """
+    return _across_segments(segments, fix_metadata_blocks)
+
+
+def fix_warning_segments(segments: list[Segment]) -> list[Segment]:
+    """Apply fix_warning_lines across the segments, as one document.
+
+    A run's look-back for its list item reads past protected segments.
+    """
+    return _across_segments(segments, fix_warning_lines)
+
+
+def _across_segments(
+    segments: list[Segment],
+    fix: Callable[[list[str], frozenset[int]], list[str]],
+) -> list[Segment]:
+    """Apply fix to the lines of all segments, the protected ones fenced.
+
+    The fix keeps the line count: it converts and indents lines, and never
+    adds or removes one, so each segment takes back its own span.
     """
     lines = flatten_segments(segments)
     fenced: set[int] = set()
@@ -283,7 +305,7 @@ def fix_metadata_segments(segments: list[Segment]) -> list[Segment]:
         if not segment.processable:
             fenced.update(range(start, start + len(segment.lines)))
         start += len(segment.lines)
-    fixed = fix_metadata_blocks(lines, frozenset(fenced))
+    fixed = fix(lines, frozenset(fenced))
     result = []
     start = 0
     for segment in segments:
@@ -293,19 +315,33 @@ def fix_metadata_segments(segments: list[Segment]) -> list[Segment]:
     return result
 
 
-def _marker_indent(lines: list[str], idx: int) -> str:
+def _marker_indent(lines: list[str], idx: int, fenced: frozenset[int]) -> str:
     """Return the indent a list made of the run at idx may take.
 
     Four spaces or more outside a list item make indented code, which reads no
-    marker: the list then sits at column 0. The run is inside an item when the
-    nearest earlier line indented less than it is a list item.
+    marker: the list then sits at column 0. The look-back climbs from the run
+    to each nearest earlier line indented less than the last one, so through
+    an item's continuation lines, until a list item whose content starts at or
+    left of the run, or column 0. Of the fenced lines (the indexes in fenced)
+    it reads only the fence lines: a fence's body says nothing of the list.
     """
     indent = _indent_of(lines[idx])
     if len(indent) < 4:
         return indent
-    for line in reversed(lines[:idx]):
-        if line.strip() and len(_indent_of(line)) < len(indent):
-            return indent if _is_list_item(line.lstrip()) else ""
+    level = len(indent)
+    for j in range(idx - 1, -1, -1):
+        line = lines[j]
+        text = line.lstrip()
+        if not text or (j in fenced and not text.startswith(("```", "~~~"))):
+            continue
+        width = len(line) - len(text)
+        if width >= level:
+            continue
+        if _is_list_item(text) and width + text.index(" ") + 1 <= len(indent):
+            return indent
+        if width == 0:
+            return ""
+        level = width
     return ""
 
 
@@ -371,7 +407,9 @@ def fix_numbered_list_spacing(lines: list[str]) -> list[str]:
     return result
 
 
-def fix_warning_lines(lines: list[str]) -> list[str]:
+def fix_warning_lines(
+    lines: list[str], fenced: frozenset[int] = frozenset()
+) -> list[str]:
     """Convert to list items lines with consistent non-markup prefixes.
 
     Claude often generates consecutive lines with emoji or symbol prefixes
@@ -382,19 +420,20 @@ def fix_warning_lines(lines: list[str]) -> list[str]:
     - [TODO] Action item
 
     Only converts groups of 2+ lines with similar prefix patterns.
-    Skips lines already formatted as lists (-, *, numbered).
+    Skips lines already formatted as lists (-, *, numbered), and fenced lines
+    (the indexes in fenced).
     """
     result: list[str] = []
     i = 0
 
     while i < len(lines):
         line = lines[i]
-        prefix = _extract_prefix(line)
+        prefix = None if i in fenced else _extract_prefix(line)
 
         if prefix:
             prefixed_lines = [line]
             j = i + 1
-            while j < len(lines):
+            while j < len(lines) and j not in fenced:
                 next_prefix = _extract_prefix(lines[j])
                 if _is_similar_prefix(prefix, next_prefix):
                     prefixed_lines.append(lines[j])
@@ -403,7 +442,7 @@ def fix_warning_lines(lines: list[str]) -> list[str]:
                     break
 
             if len(prefixed_lines) >= 2:
-                indent = _marker_indent(lines, i)
+                indent = _marker_indent(lines, i, fenced)
                 result.extend(
                     f"{indent}- {pline.strip()}\n" for pline in prefixed_lines
                 )
