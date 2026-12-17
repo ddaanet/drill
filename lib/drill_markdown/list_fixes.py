@@ -319,22 +319,22 @@ def _marker_indent(lines: list[str], idx: int, fenced: frozenset[int]) -> str:
     """Return the indent a list made of the run at idx may take.
 
     Four spaces or more outside a list item make indented code, which reads no
-    marker: the list then sits at column 0. The look-back climbs from the run
-    to each nearest earlier line indented less than the last one, so through
-    an item's continuation lines, until a list item whose content starts at or
-    left of the run, or column 0. Of the fenced lines (the indexes in fenced)
-    it reads only the fence lines: a fence's body says nothing of the list.
-    An item a line after a blank line ended, by starting left of its content,
-    is climbed past. A run four columns or more right of the content of the
-    item that holds it continues a paragraph straight after one, and the list
-    moves to the content column; after a blank or a fence it is code in the
-    item, and the list sits at column 0.
+    marker: the list then sits at column 0. The look-back climbs to each
+    nearest earlier line indented less than the last, through continuation
+    lines, to the item whose marker ends left of the run, or to column 0. Of
+    the fenced lines (the indexes in fenced) it reads only the fences. An item
+    a line after a blank line ended, by starting left of its content, is
+    climbed past. A run under four columns past the item's content column
+    keeps its indent. Short of it, or four or more past it, the run continues
+    a paragraph straight after one, and moves to the content column; after a
+    blank or a fence it is code, and the list sits at column 0.
     """
     indent = _indent_of(lines[idx])
     if len(indent) < 4:
         return indent
     level = len(indent)
-    ended_left_of = level
+    ended_left_of = len(lines[idx])
+    in_paragraph = bool(lines[idx - 1].strip()) and idx - 1 not in fenced
     for j in range(idx - 1, -1, -1):
         line = lines[j]
         text = line.lstrip()
@@ -346,10 +346,10 @@ def _marker_indent(lines: list[str], idx: int, fenced: frozenset[int]) -> str:
             rest = text[marker:]
             gap = len(rest) - len(rest.lstrip(" "))
             content = width + marker + (gap if gap <= 4 and rest.strip() else 1)
-            if content <= min(len(indent), ended_left_of):
-                if len(indent) - content < 4:
+            past = width + marker < len(indent) + in_paragraph
+            if past and content <= ended_left_of:
+                if 0 <= len(indent) - content < 4:
                     return indent
-                in_paragraph = lines[idx - 1].strip() and idx - 1 not in fenced
                 return " " * content if in_paragraph else ""
         if j > 0 and not lines[j - 1].strip():
             ended_left_of = min(ended_left_of, width)
