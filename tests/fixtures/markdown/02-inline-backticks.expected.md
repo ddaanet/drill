@@ -27,10 +27,10 @@
 - Multiple in content: `` ``` `` use `` and `` backticks `` ``` ``
 
 **With spaces for consistency (when content starts/ends with backticks):**
-- Double backtick: `` ``` `` `` `` ``` `` (spaces at both ends)
+- Double backtick: ``` `` ``` (spaces at both ends)
 - At start: `` ``` `` ``start `` ``` `` (spaces at both ends)
 - At end: `` ``` `` end`` `` ``` `` (spaces at both ends)
-- Single in triple: `` ``` `` ` `` ``` `` (spaces at both ends)
+- Single in triple: ``` ` ``` (spaces at both ends)
 
 ## Mixed Quoting
 
@@ -50,7 +50,7 @@
 
 **Content is just backticks (spaces added for consistency):**
 - Just one backtick: `` ` `` (spaces at both ends)
-- Just two backticks: `` ``` `` `` `` ``` `` (spaces at both ends)
+- Just two backticks: ``` `` ``` (spaces at both ends)
 - Just three backticks: ```` ``` ```` (spaces at both ends)
 
 **Delimiter normalization (shortest delimiter when no inner backticks):**
@@ -61,7 +61,7 @@
 **Adjacent code spans:**
 - Back to back: `code1``code2`
 - With text: `code1` and ``code2``
-- Multiple styles: `single` and `` `double` `` and `` ``` `` `triple` `` ``` ``
+- Multiple styles: `single` and `` `double` `` and ``` `triple` ```
 
 **Backticks with other markdown:**
 - Bold code: **`code`**

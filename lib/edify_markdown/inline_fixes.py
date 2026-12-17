@@ -89,14 +89,18 @@ def _is_plain_triple_span(line: str, content_start: int, close_end: int) -> bool
     A span's content holds no backtick and touches both runs, with no
     whitespace inside either, and no word character follows its closing run.
     ```python and ```javascript, or ```python and close with ```, are two
-    markers; ```inline``` is a span.
+    markers; ```inline``` is a span. Content holding backticks is a span only
+    in the padded form CommonMark needs to show them, one space inside each
+    run and a backtick next to it: ``` `` ```.
     """
     content = line[content_start : close_end - 3]
-    return (
-        "`" not in content
-        and content == content.strip()
-        and not line[close_end : close_end + 1].isalnum()
-    )
+    if "`" in content:
+        return (
+            content.startswith(" `")
+            and content.endswith("` ")
+            and not line[close_end : close_end + 1].isalnum()
+        )
+    return content == content.strip() and not line[close_end : close_end + 1].isalnum()
 
 
 def _find_closing_delimiter(line: str, pos: int, length: int) -> int | None:

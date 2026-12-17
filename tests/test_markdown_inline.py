@@ -421,6 +421,28 @@ def test_escape_inline_backticks_keeps_tight_triple_span() -> None:
     assert escape_inline_backticks(lines) == lines
 
 
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Show ``` `` ``` here.\n",
+        "Show ``` ` ``` here.\n",
+        "Show ``` `x` ``` here.\n",
+    ],
+)
+def test_escape_inline_backticks_keeps_triple_span_showing_backticks(line: str) -> None:
+    """A ``` span padded to hold backticks is valid inline code, not markers."""
+    assert escape_inline_backticks([line]) == [line]
+    assert process_lines([line]) == [line]
+
+
+def test_escape_inline_backticks_escapes_markers_around_backticked_text() -> None:
+    """Unpadded content holding backticks is two markers, as it always was."""
+    lines = ["Use ```python and `` ```javascript `` here.\n"]
+    assert escape_inline_backticks(lines) == [
+        "Use `` ```python `` and `` ```javascript `` here.\n"
+    ]
+
+
 def test_process_lines_leaves_escaped_backtick_before_marker() -> None:
     r"""A \` opening a backtick run is literal and is not part of a marker."""
     first = process_lines(["Use \\``` and ``` here.\n"])
