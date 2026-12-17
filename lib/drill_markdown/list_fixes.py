@@ -341,16 +341,20 @@ def _marker_indent(lines: list[str], idx: int, fenced: frozenset[int]) -> str:
         if not text or (j in fenced and not text.startswith(("```", "~~~"))):
             continue
         width = len(line) - len(text)
+        if width < level and _is_list_item(text):
+            marker = text.index(" ")
+            rest = text[marker:]
+            gap = len(rest) - len(rest.lstrip(" "))
+            content = width + marker + (gap if gap <= 4 and rest.strip() else 1)
+            if content <= min(len(indent), ended_left_of):
+                if len(indent) - content < 4:
+                    return indent
+                in_paragraph = lines[idx - 1].strip() and idx - 1 not in fenced
+                return " " * content if in_paragraph else ""
         if j > 0 and not lines[j - 1].strip():
             ended_left_of = min(ended_left_of, width)
         if width >= level:
             continue
-        content = width + text.index(" ") + 1 if _is_list_item(text) else None
-        if content is not None and content <= min(len(indent), ended_left_of):
-            if len(indent) - content < 4:
-                return indent
-            in_paragraph = lines[idx - 1].strip() and idx - 1 not in fenced
-            return " " * content if in_paragraph else ""
         if width == 0:
             return ""
         level = width

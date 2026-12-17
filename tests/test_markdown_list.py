@@ -474,6 +474,34 @@ def test_deep_run_in_an_item_takes_its_column(text: str, expected: str) -> None:
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
+        ("- a\n\n- b\n    ✅ x\n    ✅ y\n", "- a\n\n- b\n    - ✅ x\n    - ✅ y\n"),
+        (
+            "- a\n\n- b\n    **File:** x\n    **Model:** y\n",
+            "- a\n\n- b\n    - **File:** x\n    - **Model:** y\n",
+        ),
+        (
+            "- a\n  - b\n\n  - c\n      ✅ x\n      ✅ y\n",
+            "- a\n  - b\n\n  - c\n      - ✅ x\n      - ✅ y\n",
+        ),
+        (
+            "-   item\n    para\n         ✅ a\n         ❌ b\n",
+            "-   item\n    para\n    - ✅ a\n    - ❌ b\n",
+        ),
+        (
+            "1.  item\n    para\n        ✅ a\n        ❌ b\n",
+            "1.  item\n    para\n    - ✅ a\n    - ❌ b\n",
+        ),
+    ],
+    ids=["loose", "loose-labels", "loose-nested", "wide-bullet", "wide-ordered"],
+)
+def test_deep_run_finds_a_loose_or_wide_item(text: str, expected: str) -> None:
+    """A blank before the item does not end it; wide markers set the column."""
+    assert _processed(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
         (
             "1. item\n\n  para\n\n    ✅ a\n    ❌ b\n",
             "1. item\n\n  para\n\n- ✅ a\n- ❌ b\n",
