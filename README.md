@@ -44,8 +44,10 @@ config-file key below):
 - `drill-count-tokens [--model haiku|sonnet|opus|ID] [--json] FILE...` counts
   input tokens with the Anthropic `count_tokens` endpoint. The key comes from
   `ANTHROPIC_API_KEY` or, on Python 3.11 or later, `[anthropic] api_key` in
-  `~/.config/drill/config.toml`. On macOS, move a key file the retired CLI left
-  in `~/Library/Application Support/drill/` there.
+  `~/.config/drill/config.toml`. A key file left at `~/.config/edify/config.toml`
+  by the plugin's earlier name, or on macOS in
+  `~/Library/Application Support/edify/` by the retired CLI, must be moved
+  there.
 
 ## Development
 
