@@ -36,6 +36,17 @@ branches.
 4. Review that fix commit the same way, and repeat until a pass returns only
    lows.
 
+A dispatched review follows three rules:
+
+- Brief the reviewer with the commit as the skill's argument
+  (`code-review medium <full sha>`), not as prose.
+- Tell it to check that its findings cite only files the commit's
+  `git show --name-only <sha>` lists, and to wait for the skill's result before
+  it reports: the skill forks into the background.
+- A run that fails the check, or never returns, is restarted by the main thread
+  as a fresh reviewer. The same agent's own reading of the diff is not the
+  loop's review.
+
 Doc drift is the exception: fix it without a re-review.
 
 ## Triage
