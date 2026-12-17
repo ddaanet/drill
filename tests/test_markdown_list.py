@@ -130,7 +130,7 @@ def test_metadata_list_indentation_works_with_metadata_blocks() -> None:
         "- `plans/phase-1.md`\n",
         "- `plans/phase-2.md`\n",
     ]
-    lines = fix_metadata_blocks(input_lines)
+    lines = fix_metadata_blocks(input_lines, frozenset())
     assert lines == expected
 
 

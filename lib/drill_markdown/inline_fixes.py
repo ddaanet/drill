@@ -97,13 +97,11 @@ def _is_plain_triple_span(line: str, content_start: int, close_end: int) -> bool
     run and a backtick next to it: ``` `` ```.
     """
     content = line[content_start : close_end - 3]
+    if line[close_end : close_end + 1].isalnum():
+        return False
     if "`" in content:
-        return (
-            content.startswith(" `")
-            and content.endswith("` ")
-            and not line[close_end : close_end + 1].isalnum()
-        )
-    return content == content.strip() and not line[close_end : close_end + 1].isalnum()
+        return content.startswith(" `") and content.endswith("` ")
+    return content == content.strip()
 
 
 def _find_closing_delimiter(line: str, pos: int, length: int) -> int | None:

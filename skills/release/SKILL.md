@@ -81,18 +81,17 @@ named it. Run `just release <bump>` alone in its Bash call, with no `cd` prefix
 and no `MARKETPLACE_DIR=` prefix. In `/ddaa:preflight`'s report, ` M memory` in
 the status is not a block; any other dirty path is one.
 
-**In claude-plugin-dev, or a plugin whose toolkit version
-(`plugin-dev/.claude-plugin/plugin.json` `.version`, or `plugin-dev/VERSION`
-before 0.21.0) is 0.17.1 or later**, before
+The toolkit version is the `.version` in `plugin-dev/.claude-plugin/plugin.json`,
+or `plugin-dev/VERSION` before 0.21.0.
+
+**In claude-plugin-dev, or a plugin whose toolkit version is 0.17.1 or later**, before
 `just release` drop the release entry from `TODO.md` and bring `TASK.md` to its
 post-release state, leaving both uncommitted: the release commit takes them as
 they are, and preflight's report of a modified or deleted root `TASK.md` or
 `TODO.md` is then not a block either. If preflight blocks or the ritual stops
 before the release commit, put the release back in the files.
 
-**In claude-plugin-dev, or a plugin whose toolkit version
-(`plugin-dev/.claude-plugin/plugin.json` `.version`, or `plugin-dev/VERSION`
-before 0.21.0) is 0.16.0 or later**, every step runs on `dev` and the release
+**In claude-plugin-dev, or a plugin whose toolkit version is 0.16.0 or later**, every step runs on `dev` and the release
 moves `main` itself:
 
 1. Push `dev` when `git ls-remote --heads origin dev` prints a line.

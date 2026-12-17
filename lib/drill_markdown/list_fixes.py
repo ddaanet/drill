@@ -14,7 +14,6 @@ from drill_markdown.fences import Segment, iter_fence_state
 from drill_markdown.inline_fixes import (
     find_inline_code_spans,
     map_outside_wrapped,
-    map_spans,
 )
 from drill_markdown.parsing import flatten_segments
 
@@ -201,9 +200,7 @@ def _is_list_item(text: str) -> bool:
     return bool(re.match(r"[-*] |\d+\. ", text))
 
 
-def fix_metadata_blocks(
-    lines: list[str], fenced: frozenset[int] = frozenset()
-) -> list[str]:
+def fix_metadata_blocks(lines: list[str], fenced: frozenset[int]) -> list[str]:
     """Convert **Label:** lines to list items, indent following lists.
 
     The labels of a block all take the first one's indent. Also indents the
@@ -380,7 +377,7 @@ def fix_nested_lists(lines: list[str]) -> list[str]:
             letter = match.group(1)
             content = match.group(2)
             num = ord(letter) - ord("a") + 1  # a=1, b=2, etc.
-            indent = line[: len(line) - len(line.lstrip())]
+            indent = _indent_of(line)
             result.append(f"{indent}{num}. {content}\n")
         else:
             result.append(line)
@@ -415,7 +412,14 @@ def _quote_spans(text: str) -> str:
     spans = find_inline_code_spans(text)
     if any(_is_mispaired(text, start, end) for start, end in spans):
         return text
-    return map_spans(text, str, _quote_span)
+    parts = []
+    pos = 0
+    for start, end in spans:
+        parts.append(text[pos:start])
+        parts.append(_quote_span(text[start:end]))
+        pos = end
+    parts.append(text[pos:])
+    return "".join(parts)
 
 
 def _quote_span(span: str) -> str:
