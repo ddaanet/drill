@@ -172,27 +172,60 @@ def _collect_metadata_block(
     return metadata_lines, j, found_blank
 
 
-def _indent_following_list(lines: list[str], start_idx: int, indent: str) -> None:
+def _indent_following_list(
+    lines: list[str], start_idx: int, indent: str, fenced: frozenset[int]
+) -> None:
     """Move the list at start_idx under a metadata block indented by indent.
 
     The list moves as one unit, in place: later items, and any line indented
     more than the first item, keep their indentation relative to it. A first
     item indented less than the block lies outside its container and stays.
+    The unit ends at a line indented less than the first item, and at an item
+    of the other kind (bullet or ordered) straight after a blank line: that
+    one opens a separate list. A fenced block that opens inside the unit moves
+    through its closing line, lines left of the first item's column included.
     """
     if start_idx >= len(lines):
         return
     first = _indent_of(lines[start_idx])
     if len(first) < len(indent) or not _is_list_item(lines[start_idx][len(first) :]):
         return
+    bullet = _is_bullet(lines[start_idx][len(first) :])
+    delta = len(indent) + 2 - len(first)
+    in_fence = False
+    after_blank = False
     for j in range(start_idx, len(lines)):
         line = lines[j]
+        in_fence = in_fence and j in fenced
         if not line.strip():
+            after_blank = True
+            continue
+        if in_fence:
+            lines[j] = _shift(line, first, indent, delta)
             continue
         rest = line.removeprefix(first)
         outside = not line.startswith(first)
         if outside or not (rest[0].isspace() or _is_list_item(rest)):
             break
+        if _is_list_item(rest) and after_blank and _is_bullet(rest) != bullet:
+            break
+        after_blank = False
+        in_fence = j in fenced
         lines[j] = f"{indent}  {rest}"
+
+
+def _shift(line: str, first: str, indent: str, delta: int) -> str:
+    """Shift a line of a fenced block by the move of the list around it."""
+    if line.startswith(first):
+        return f"{indent}  {line.removeprefix(first)}"
+    if delta >= 0:
+        return " " * delta + line
+    return line.removeprefix(" " * -delta)
+
+
+def _is_bullet(text: str) -> bool:
+    """Tell whether a list item's marker is a bullet rather than a number."""
+    return text[0] in "-*"
 
 
 def _is_list_item(text: str) -> bool:
@@ -220,7 +253,7 @@ def fix_metadata_blocks(lines: list[str], fenced: frozenset[int]) -> list[str]:
                 lines, i, pattern, fenced
             )
             if len(metadata_lines) >= 2:
-                indent = _indent_of(line)
+                indent = _marker_indent(lines, i)
                 for meta_line in metadata_lines:
                     stripped = meta_line.strip()
                     if stripped:
@@ -228,7 +261,7 @@ def fix_metadata_blocks(lines: list[str], fenced: frozenset[int]) -> list[str]:
                 if found_blank:
                     result.append("\n")
                 # The moved lines are read next: they may hold further blocks
-                _indent_following_list(lines, j, indent)
+                _indent_following_list(lines, j, indent, fenced)
                 i = j
                 continue
         result.append(line)
@@ -258,6 +291,22 @@ def fix_metadata_segments(segments: list[Segment]) -> list[Segment]:
         result.append(replace(segment, lines=fixed[start:end]))
         start = end
     return result
+
+
+def _marker_indent(lines: list[str], idx: int) -> str:
+    """Return the indent a list made of the run at idx may take.
+
+    Four spaces or more outside a list item make indented code, which reads no
+    marker: the list then sits at column 0. The run is inside an item when the
+    nearest earlier line indented less than it is a list item.
+    """
+    indent = _indent_of(lines[idx])
+    if len(indent) < 4:
+        return indent
+    for line in reversed(lines[:idx]):
+        if line.strip() and len(_indent_of(line)) < len(indent):
+            return indent if _is_list_item(line.lstrip()) else ""
+    return ""
 
 
 def _indent_of(line: str) -> str:
@@ -354,7 +403,7 @@ def fix_warning_lines(lines: list[str]) -> list[str]:
                     break
 
             if len(prefixed_lines) >= 2:
-                indent = _indent_of(line)
+                indent = _marker_indent(lines, i)
                 result.extend(
                     f"{indent}- {pline.strip()}\n" for pline in prefixed_lines
                 )

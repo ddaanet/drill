@@ -372,3 +372,53 @@ def test_integration_nested_fences_in_markdown_block() -> None:
     assert content_inside_fence[0] == "✅ Issue #1: XPASS tests visible\n"
     assert content_inside_fence[1] == "✅ Issue #2: Setup failures captured\n"
     assert content_inside_fence[2] == "❌ Issue #3: Not fixed yet\n"
+
+
+def _processed(text: str) -> str:
+    """Run process_lines over exact file contents."""
+    return "".join(process_lines(text.splitlines(keepends=True)))
+
+
+def test_moved_list_does_not_take_in_a_list_of_another_kind() -> None:
+    """A numbered list after a blank line stays out of the moved bullet list."""
+    text = (
+        "**File:** x\n**Model:** y\n\n- note one\n- note two\n\n"
+        "1. First step\n2. Second step\n"
+    )
+    expected = (
+        "- **File:** x\n- **Model:** y\n\n  - note one\n  - note two\n\n"
+        "1. First step\n2. Second step\n"
+    )
+    assert _processed(text) == expected
+
+
+def test_moved_list_keeps_its_own_kind_across_a_blank_line() -> None:
+    """Items of the same kind after a blank line move with the list."""
+    text = "**File:** x\n**Model:** y\n\n- one\n\n- two\n"
+    expected = "- **File:** x\n- **Model:** y\n\n  - one\n\n  - two\n"
+    assert _processed(text) == expected
+
+
+def test_fenced_block_under_moved_item_shifts_through_its_closer() -> None:
+    """A column-0 heredoc body does not split the fence from its closer."""
+    text = (
+        "- parent\n  **File:** x\n  **Model:** y\n\n  - sub\n    ```sh\n"
+        "    cat <<EOF\nbody at col 0\nEOF\n    ```\n  - sub2\n"
+    )
+    expected = (
+        "- parent\n  - **File:** x\n  - **Model:** y\n\n    - sub\n      ```sh\n"
+        "      cat <<EOF\n  body at col 0\n  EOF\n      ```\n    - sub2\n"
+    )
+    assert _processed(text) == expected
+
+
+def test_text_run_indented_four_spaces_becomes_a_column_zero_list() -> None:
+    """Four spaces outside a list would hide the marker: the list sits at 0."""
+    text = "Results:\n    ✅ a\n    ❌ b\n"
+    assert _processed(text) == "Results:\n- ✅ a\n- ❌ b\n"
+
+
+def test_label_run_indented_four_spaces_becomes_a_column_zero_list() -> None:
+    """The same holds for metadata labels."""
+    text = "Results:\n    **File:** x\n    **Model:** y\n"
+    assert _processed(text) == "Results:\n- **File:** x\n- **Model:** y\n"
