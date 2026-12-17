@@ -48,7 +48,6 @@ from drill_markdown.list_fixes import (
     fix_nested_lists,
     fix_numbered_list_spacing,
     fix_warning_lines,
-    fix_warning_segments,
 )
 from drill_markdown.parsing import (
     apply_fix_to_segments,
@@ -62,7 +61,7 @@ from drill_markdown.parsing import (
 #
 # Order: fix_markdown_code_blocks (repairs malformed nesting so segments parse
 # by CommonMark), then escape_inline_backticks, fix_dunder_references,
-# fix_metadata_segments, fix_warning_segments, fix_nested_lists,
+# fix_metadata_segments, fix_warning_lines, fix_nested_lists,
 # fix_numbered_list_spacing, fix_backtick_spaces
 #
 
@@ -76,7 +75,7 @@ def process_lines(lines: list[str]) -> list[str]:
         segments, lambda ls: [fix_dunder_references(line) for line in ls]
     )
     segments = fix_metadata_segments(segments)
-    segments = fix_warning_segments(segments)
+    segments = apply_fix_to_segments(segments, fix_warning_lines)
     segments = apply_fix_to_segments(segments, fix_nested_lists)
     segments = apply_fix_to_segments(segments, fix_numbered_list_spacing)
     segments = apply_fix_to_segments(segments, fix_backtick_spaces)

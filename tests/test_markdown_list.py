@@ -412,142 +412,16 @@ def test_fenced_block_under_moved_item_shifts_through_its_closer() -> None:
     assert _processed(text) == expected
 
 
-def test_text_run_indented_four_spaces_becomes_a_column_zero_list() -> None:
-    """Four spaces outside a list would hide the marker: the list sits at 0."""
-    text = "Results:\n    ✅ a\n    ❌ b\n"
-    assert _processed(text) == "Results:\n- ✅ a\n- ❌ b\n"
-
-
-def test_label_run_indented_four_spaces_becomes_a_column_zero_list() -> None:
-    """The same holds for metadata labels."""
-    text = "Results:\n    **File:** x\n    **Model:** y\n"
-    assert _processed(text) == "Results:\n- **File:** x\n- **Model:** y\n"
-
-
 @pytest.mark.parametrize(
-    ("text", "expected"),
+    "text",
     [
-        (
-            "- item\n  continuation\n      **File:** x\n      **Model:** y\n",
-            "- item\n  continuation\n  - **File:** x\n  - **Model:** y\n",
-        ),
-        (
-            "- item\n  continuation\n      ✅ a\n      ❌ b\n",
-            "- item\n  continuation\n  - ✅ a\n  - ❌ b\n",
-        ),
-        (
-            "- item\n  ```\n  code\n  ```\n      ✅ a\n      ❌ b\n",
-            "- item\n  ```\n  code\n  ```\n- ✅ a\n- ❌ b\n",
-        ),
-        (
-            "- item\n  ```\nbody at col 0\n  ```\n      ✅ a\n      ❌ b\n",
-            "- item\n  ```\nbody at col 0\n  ```\n- ✅ a\n- ❌ b\n",
-        ),
-        (
-            "- item\n  ```\n  code\n  ```\n    ✅ a\n    ❌ b\n",
-            "- item\n  ```\n  code\n  ```\n    - ✅ a\n    - ❌ b\n",
-        ),
-        (
-            "- item\n  ```\nbody at col 0\n  ```\n    ✅ a\n    ❌ b\n",
-            "- item\n  ```\nbody at col 0\n  ```\n    - ✅ a\n    - ❌ b\n",
-        ),
-        (
-            "- item\n\n```\ncode\n```\n    ✅ a\n    ❌ b\n",
-            "- item\n\n```\ncode\n```\n- ✅ a\n- ❌ b\n",
-        ),
+        "Results:\n    ✅ a\n    ❌ b\n",
+        "- item\n  continuation\n      ✅ a\n      ❌ b\n",
+        "- item\n\n      **File:** x\n      **Model:** y\n",
+        "Results:\n    **File:** x\n    **Model:** y\n",
     ],
-    ids=[
-        "label-continuation",
-        "warning-continuation",
-        "fence",
-        "fence-body-0",
-        "fence-shallow",
-        "fence-body-0-shallow",
-        "out",
-    ],
+    ids=["warning", "warning-in-item", "labels-in-item", "labels"],
 )
-def test_deep_run_in_an_item_takes_its_column(text: str, expected: str) -> None:
-    """A continuation moves to the content column, code past a fence to 0."""
-    assert _processed(text) == expected
-
-
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        ("- a\n\n- b\n    ✅ x\n    ✅ y\n", "- a\n\n- b\n    - ✅ x\n    - ✅ y\n"),
-        (
-            "- a\n\n- b\n    **File:** x\n    **Model:** y\n",
-            "- a\n\n- b\n    - **File:** x\n    - **Model:** y\n",
-        ),
-        (
-            "- a\n  - b\n\n  - c\n      ✅ x\n      ✅ y\n",
-            "- a\n  - b\n\n  - c\n      - ✅ x\n      - ✅ y\n",
-        ),
-        (
-            "-   item\n    para\n         ✅ a\n         ❌ b\n",
-            "-   item\n    para\n    - ✅ a\n    - ❌ b\n",
-        ),
-        (
-            "1.  item\n    para\n        ✅ a\n        ❌ b\n",
-            "1.  item\n    para\n    - ✅ a\n    - ❌ b\n",
-        ),
-    ],
-    ids=["loose", "loose-labels", "loose-nested", "wide-bullet", "wide-ordered"],
-)
-def test_deep_run_finds_a_loose_or_wide_item(text: str, expected: str) -> None:
-    """A blank before the item does not end it; wide markers set the column."""
-    assert _processed(text) == expected
-
-
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        ("-    foo\n    ✅ a\n    ❌ b\n", "-    foo\n     - ✅ a\n     - ❌ b\n"),
-        ("-    foo\n\n    ✅ a\n    ❌ b\n", "-    foo\n\n- ✅ a\n- ❌ b\n"),
-        (
-            "1.  one\n10.  ten\n    ✅ a\n    ❌ b\n",
-            "1.  one\n10.  ten\n     - ✅ a\n     - ❌ b\n",
-        ),
-        ("   -  foo\n    ✅ a\n    ❌ b\n", "   -  foo\n      - ✅ a\n      - ❌ b\n"),
-        (
-            "- x\n  -    foo\n\n    ✅ a\n    ❌ b\n",
-            "- x\n  -    foo\n\n    - ✅ a\n    - ❌ b\n",
-        ),
-        (
-            "- x\n\n  -    foo\n\n    ✅ a\n    ❌ b\n",
-            "- x\n\n  -    foo\n\n    - ✅ a\n    - ❌ b\n",
-        ),
-    ],
-    ids=[
-        "lazy",
-        "after-blank",
-        "aligned-ordered",
-        "indented-marker",
-        "outer-item",
-        "outer-loose",
-    ],
-)
-def test_deep_run_short_of_a_wide_content_column(text: str, expected: str) -> None:
-    """A lazy line short of the content moves to it; after a blank it is code."""
-    assert _processed(text) == expected
-
-
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        (
-            "1. item\n\n  para\n\n    ✅ a\n    ❌ b\n",
-            "1. item\n\n  para\n\n- ✅ a\n- ❌ b\n",
-        ),
-        (
-            "- item one\n\n    text\n\n        ⚠️ first\n        ⚠️ second\n",
-            "- item one\n\n    text\n\n- ⚠️ first\n- ⚠️ second\n",
-        ),
-    ],
-    ids=["item-ended", "code-in-item"],
-)
-def test_deep_run_outside_a_live_item_becomes_a_column_zero_list(
-    text: str, expected: str
-) -> None:
-    """An ended item, or code inside one, holds no list: the run goes to 0."""
-    assert _processed(text) == expected
+def test_run_indented_four_spaces_is_left_as_written(text: str) -> None:
+    """Four spaces make indented code or paragraph text, never a list."""
+    assert _processed(text) == text
