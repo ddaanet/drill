@@ -305,3 +305,13 @@ def test_backtick_in_info_string_of_a_closed_block_keeps_it_a_block(text: str) -
     """An agent writing such an opener means a fence: its content stays as written."""
     lines = text.splitlines(keepends=True)
     assert process_lines(lines) == lines
+
+
+def test_backtick_line_that_closes_its_own_run_is_a_span_not_an_opener() -> None:
+    """A run of the opener's length later on the line makes it a code span."""
+    lines = (
+        "```a`b``` is a span\n\ntext\n\n```\ncode **x** \n```\n\n"
+        "**File:** x\n**Model:** y\n\n```\nmore\n```\n"
+    ).splitlines(keepends=True)
+    assert block_ends(lines) == {4: 7, 11: 14}
+    assert process_lines(lines)[8:10] == ["- **File:** x\n", "- **Model:** y\n"]

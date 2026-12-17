@@ -12,6 +12,7 @@ from drill_markdown.fences import (
     find_fenced_blocks,
     left_containers,
     read_line,
+    read_opener,
 )
 
 
@@ -35,7 +36,7 @@ def fix_markdown_code_blocks(lines: list[str]) -> list[str]:
 
     while i < len(lines):
         line = lines[i]
-        containers, fence = read_line(line, containers)
+        containers, fence = read_opener(lines, i, containers)
         if not fence or fence.deep:
             result.append(line)
             i += 1

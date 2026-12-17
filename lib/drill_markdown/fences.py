@@ -48,9 +48,7 @@ def find_fenced_blocks(
     deep: list[tuple[int, Fence]] = []
     i = 0
     while i < len(lines):
-        fence = _ticked_opener(lines, i, containers)
-        containers, read = read_line(lines[i], containers)
-        fence = fence or read
+        containers, fence = read_opener(lines, i, containers)
         end = i + 1
         if lines[i].strip() == "---":
             prolog, prolog_end = _try_parse_yaml_prolog(lines, i)
@@ -171,19 +169,28 @@ def _pairing_key(fence: Fence) -> tuple[Container | None, str, str]:
     return container, fence.prefix, fence.char
 
 
-def _ticked_opener(
+def read_opener(
     lines: list[str], i: int, containers: tuple[Container, ...]
-) -> Fence | None:
-    """Read a backtick fence line whose info string holds a backtick, if closed.
+) -> tuple[tuple[Container, ...], Fence | None]:
+    """Read the line at i, not inside a fenced block, as ``read_line`` does.
 
-    CommonMark §4.5 makes it text, but an agent writing one means a fence: it
-    opens a block only when a closer follows, so that an unpaired one stays text.
+    Beyond CommonMark §4.5, a backtick fence line whose info string holds a
+    backtick opens a block when a closer follows: an agent writing one means a
+    fence. An unpaired one stays text, and so does one whose info string holds a
+    run as long as its marker: that run closes a code span the marker opens.
     """
-    _, strict = read_line(lines[i], containers)
-    _, fence = read_line(lines[i], containers, strict=False)
-    if strict or not fence or fence.deep:
-        return None
-    return fence if find_block_end(lines, i, fence).closed else None
+    opened, fence = read_line(lines[i], containers)
+    if fence:
+        return opened, fence
+    _, ticked = read_line(lines[i], containers, strict=False)
+    if (
+        not ticked
+        or ticked.deep
+        or re.search(rf"(?<!`)`{{{ticked.length}}}(?!`)", ticked.info or "")
+        or not find_block_end(lines, i, ticked).closed
+    ):
+        return opened, None
+    return opened, ticked
 
 
 def find_block_end(lines: list[str], start_idx: int, opener: Fence) -> FencedBlock:

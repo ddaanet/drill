@@ -249,3 +249,12 @@ def test_fix_markdown_code_blocks_keeps_a_longer_bare_block_apart() -> None:
         keepends=True
     )
     assert fix_markdown_code_blocks(lines) == lines
+
+
+def test_fix_markdown_code_blocks_reads_a_ticked_opener_as_the_parser_does() -> None:
+    """A closed block whose opener's info holds a backtick does not hide the next."""
+    ticked = "```sh `ls`\nls\n```\n\ntext\n\n"
+    content = "# doc\n```python\nx = 1\n```\n"
+    lines = f"{ticked}```markdown\n{content}```\n".splitlines(keepends=True)
+    expected = f"{ticked}````markdown\n{content}````\n".splitlines(keepends=True)
+    assert fix_markdown_code_blocks(lines) == expected
