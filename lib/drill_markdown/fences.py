@@ -48,7 +48,9 @@ def find_fenced_blocks(
     deep: list[tuple[int, Fence]] = []
     i = 0
     while i < len(lines):
-        containers, fence = read_line(lines[i], containers)
+        fence = _ticked_opener(lines, i, containers)
+        containers, read = read_line(lines[i], containers)
+        fence = fence or read
         end = i + 1
         if lines[i].strip() == "---":
             prolog, prolog_end = _try_parse_yaml_prolog(lines, i)
@@ -169,6 +171,21 @@ def _pairing_key(fence: Fence) -> tuple[Container | None, str, str]:
     return container, fence.prefix, fence.char
 
 
+def _ticked_opener(
+    lines: list[str], i: int, containers: tuple[Container, ...]
+) -> Fence | None:
+    """Read a backtick fence line whose info string holds a backtick, if closed.
+
+    CommonMark §4.5 makes it text, but an agent writing one means a fence: it
+    opens a block only when a closer follows, so that an unpaired one stays text.
+    """
+    _, strict = read_line(lines[i], containers)
+    _, fence = read_line(lines[i], containers, strict=False)
+    if strict or not fence or fence.deep:
+        return None
+    return fence if find_block_end(lines, i, fence).closed else None
+
+
 def find_block_end(lines: list[str], start_idx: int, opener: Fence) -> FencedBlock:
     """Find where the block opened at start_idx ends.
 
@@ -268,13 +285,14 @@ def _read_block_line(line: str, opener: Fence) -> Literal["content", "closer", "
 
 
 def read_line(
-    line: str, containers: tuple[Container, ...]
+    line: str, containers: tuple[Container, ...], *, strict: bool = True
 ) -> tuple[tuple[Container, ...], Fence | None]:
     """Read a line that is not inside a fenced block.
 
     Args:
         line: The line, a whole one, its container prefixes included
         containers: The block quotes and list items open before it, outermost first
+        strict: Whether a backtick in a backtick fence's info string bars the fence
 
     Returns:
         (containers open after the line, the fence it holds, if any)
@@ -315,7 +333,7 @@ def read_line(
     marker, info = fence.groups()
     # CommonMark §4.5 bars a backtick from a backtick fence's info string. A deep
     # fence line is code, left as written
-    if marker[0] == "`" and "`" in info and not deep:
+    if strict and marker[0] == "`" and "`" in info and not deep:
         return tuple(opened), None
     return tuple(opened), Fence(
         containers=tuple(opened),

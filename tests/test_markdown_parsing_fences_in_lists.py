@@ -291,3 +291,17 @@ def test_backtick_in_info_string_leaves_indented_code(text: str) -> None:
     """The §4.5 rule leaves a deep fence line, and its block, as written."""
     lines = text.splitlines(keepends=True)
     assert process_lines(lines) == lines
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "```bash title=`x`\n✅ one\n✅ two\n**File:** a\n**Model:** b\n```\n",
+        "> ```bash title=`x`\n> ✅ one\n> ✅ two\n> ```\n",
+        "- a\n  ```bash title=`x`\n  ✅ one\n  ✅ two\n  ```\n",
+    ],
+)
+def test_backtick_in_info_string_of_a_closed_block_keeps_it_a_block(text: str) -> None:
+    """An agent writing such an opener means a fence: its content stays as written."""
+    lines = text.splitlines(keepends=True)
+    assert process_lines(lines) == lines
