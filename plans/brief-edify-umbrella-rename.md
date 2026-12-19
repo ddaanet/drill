@@ -76,22 +76,19 @@ Options:
 Decided 2026-12-17 by my human partner: option 1. Existing installs receive the
 bundle; the README and the first umbrella release note say so.
 
-### Progress, 2026-12-17
+### Progress, 2026-12-19
 
 Done: the plugin is `drill` in this repo (commits through 54beae1b, docs/design.md
 D-7); released as v0.6.0; the marketplace entry `edify` renamed `drill` and
 bumped to 0.6.0 (marketplace repo `ddaanet/plugins`, checkout
 `~/code/claude-plugins`; its entry still points at `ddaanet/edify.git`, which
 GitHub redirects); the GitHub repo renamed `ddaanet/edify` to `ddaanet/drill`
-and `origin` repointed.
+and `origin` repointed; the checkout moved to `~/code/drill`; the memory repo
+renamed `ddaanet/drill-memory`.
 
 Next, in this order:
 
-1. End the session, move the checkout `~/code/edify` to `~/code/drill`, restart
-   there. Check afterwards what names the old path: Claude Code's per-project
-   state, `.claude/settings.json`, the `dist/plugin` note in session hooks,
-   siblings' additional directories (none verified).
-2. Update every reference to `ddaanet/edify` and `edify:` before any new
+1. Update every reference to `ddaanet/edify` and `edify:` before any new
    `ddaanet/edify` exists (creating it kills the redirect): the marketplace
    entry `url` and `repository`, `plugin.json` `repository` (needs a release),
    the marketplace README and `CLAUDE.md` edify sections (stale), the sibling
@@ -100,21 +97,23 @@ Next, in this order:
    and the memory tier (`edify:release`, `edify:review`, `edify:dispatch` in
    `memory/ddaanet/shared-claude.md`, `MEMORY.md` files and
    `owned-projects.md`, whose edify row becomes drill), through the memory repo.
-3. Create `ddaanet/edify`, the meta-plugin: `plugin.json` with name, version,
+2. Create `ddaanet/edify`, the meta-plugin: `plugin.json` with name, version,
    description and `dependencies`; a README with the story; list it in the
    marketplace as `edify`; its release makes existing `edify` installs receive
    the bundle (decided above).
 
-Step 2 status, 2026-12-18: references edited, uncommitted, in `claude-plugins`
-(marketplace entry `url` and `repository`, `CLAUDE.md` row, README section),
-`craft` and `sandbox-lies` (a `drill:dispatch` name in a shipped reference, with
-a release brief in each inbox), `claude-plugin-dev` (`TODO.md`) and the memory
-tier (`edify:` skill names, `owned-projects.md` row). `Emploi` has a brief.
-Still `ddaanet/edify`: `plugin.json` `repository` in this repo. Left as history:
-`edify _recall`/`edify validate` examples in craft, hybrid-repo discussion in
-claude-plugin-dev docs.
+Step 1 status, 2026-12-19: references updated in `claude-plugins` (marketplace
+entry `url` and `repository`, `CLAUDE.md` row, README section; pushed), in the
+memory tier (`edify:` skill names, `owned-projects.md` row; committed, unpushed),
+and, uncommitted in their own trees, in `craft` and `sandbox-lies` (a
+`drill:dispatch` name in a shipped reference, with a release brief in each
+inbox) and `claude-plugin-dev` (`TODO.md`). `Emploi` has a brief. `cwd-safety`,
+`ghmem`, `gitmoji`, `micro-craft` and `prohibitions` held no tracked reference
+on 2026-12-18. Still `ddaanet/edify`: `plugin.json` `repository` in this repo.
+Left as history: `edify _recall`/`edify validate` examples in craft,
+hybrid-repo discussion in claude-plugin-dev docs.
 
-Until step 3 lands, `claude plugin update edify` finds no `edify` entry in the
+Until step 2 lands, `claude plugin update edify` finds no `edify` entry in the
 marketplace.
 
 ### Rejected approaches

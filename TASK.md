@@ -1,1 +1,3 @@
-# No current task
+## Current task
+
+The umbrella rename's reference sweep is done: the marketplace, the memory tier and the sibling repos name `drill`, and the briefs for craft, sandbox-lies and Emploi are written. What is left here is a drill release that fixes `plugin.json` `repository` (still `ddaanet/edify`) and pushes this repo with its memory commits. First action: ask my human partner for the bump level (patch 0.6.1 or minor 0.7.0), set `repository` to `https://github.com/ddaanet/drill`, then run `/drill:release`. After the push, check with `git ls-remote` that `ddaanet/drill-memory` holds the memory pointer commit.
