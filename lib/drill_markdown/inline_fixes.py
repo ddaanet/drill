@@ -11,7 +11,8 @@ from collections.abc import Callable, Iterator
 from re import Match
 from typing import Final
 
-from drill_markdown.fences import iter_fence_state, strip_quote
+from drill_markdown.fence_lines import strip_quote
+from drill_markdown.fences import iter_fence_state
 
 
 def fix_dunder_references(line: str) -> str:

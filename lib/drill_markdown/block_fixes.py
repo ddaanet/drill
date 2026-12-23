@@ -5,15 +5,14 @@ Handles nesting of markdown blocks containing inner fence markers.
 
 from __future__ import annotations
 
-from drill_markdown.fences import (
+from drill_markdown.fence_lines import (
     Container,
     Fence,
     find_block_end,
-    find_fenced_blocks,
     left_containers,
     read_line,
-    read_opener,
 )
+from drill_markdown.fences import find_fenced_blocks, read_opener
 
 
 def fix_markdown_code_blocks(lines: list[str]) -> list[str]:

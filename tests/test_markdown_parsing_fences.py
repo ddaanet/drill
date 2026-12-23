@@ -6,7 +6,7 @@ import pytest
 
 from tests.markdown_script import block_ends, md
 
-fences = importlib.import_module("drill_markdown.fences")
+fence_lines = importlib.import_module("drill_markdown.fence_lines")
 process_lines = md.process_lines
 
 
@@ -142,14 +142,14 @@ def test_unpaired_fences_are_read_a_linear_number_of_times(
 ) -> None:
     """Each unpaired fence line does not rescan the rest of the file."""
     calls = 0
-    expand = fences._expand
+    expand = fence_lines._expand
 
     def counting(line: str) -> object:
         nonlocal calls
         calls += 1
         return expand(line)
 
-    monkeypatch.setattr(fences, "_expand", counting)
+    monkeypatch.setattr(fence_lines, "_expand", counting)
     lines = unit * 1000
     process_lines(lines)
     assert len(lines) <= calls < 20 * len(lines)

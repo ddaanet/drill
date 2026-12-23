@@ -9,9 +9,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from drill_markdown.fence_lines import Container, FencedBlock
 from drill_markdown.fences import (
-    Container,
-    FencedBlock,
     Segment,
     _try_parse_yaml_prolog,
     find_fenced_blocks,
