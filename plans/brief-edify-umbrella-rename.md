@@ -109,7 +109,8 @@ and, uncommitted in their own trees, in `craft` and `sandbox-lies` (a
 `drill:dispatch` name in a shipped reference, with a release brief in each
 inbox) and `claude-plugin-dev` (`TODO.md`). `Emploi` has a brief. `cwd-safety`,
 `ghmem`, `gitmoji`, `micro-craft` and `prohibitions` held no tracked reference
-on 2026-12-18. Still `ddaanet/edify`: `plugin.json` `repository` in this repo.
+on 2026-12-18. `plugin.json` `repository` in this repo reads
+`ddaanet/drill` since 2026-12-23, not yet released.
 Left as history: `edify _recall`/`edify validate` examples in craft,
 hybrid-repo discussion in claude-plugin-dev docs.
 
