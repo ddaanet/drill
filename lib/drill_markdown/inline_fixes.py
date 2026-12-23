@@ -189,6 +189,8 @@ def _escape_outside_spans(text: str) -> str:
     Text is returned as written when a wrapper would not read back as a span:
     it touches another run, or pairs with a `` run already there.
     """
+    if "```" not in text:
+        return text
     expected: list[str] = []
 
     def keep(span: str) -> str:

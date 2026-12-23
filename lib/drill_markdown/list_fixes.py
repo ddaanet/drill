@@ -146,7 +146,7 @@ def _is_similar_prefix(p1: str | None, p2: str | None) -> bool:
 
 
 def _collect_metadata_block(
-    lines: list[str], start_idx: int, pattern: str, fenced: frozenset[int]
+    lines: list[str], start_idx: int, pattern: str, fenced: dict[int, int]
 ) -> tuple[list[str], int, bool]:
     """Collect consecutive metadata lines and check for trailing blank.
 
@@ -179,8 +179,7 @@ def _indent_following_list(
     lines: list[str],
     start_idx: int,
     indent: str,
-    fenced: frozenset[int],
-    closers: frozenset[int],
+    fenced: dict[int, int],
 ) -> None:
     """Move the list at start_idx under a metadata block indented by indent.
 
@@ -191,8 +190,9 @@ def _indent_following_list(
     of the other kind (bullet or ordered) straight after a blank line: that
     one opens a separate list. A fenced block that opens inside the unit moves
     through its closing line, lines left of the first item's column included.
-    closers holds the last index of each protected segment: a block ends there,
-    so one right after it is a new block, read by the rules above.
+    fenced maps each protected line's index to its segment's number: a block
+    ends with its segment, so one right after it is a new block, read by the
+    rules above.
     """
     if start_idx >= len(lines):
         return
@@ -205,9 +205,9 @@ def _indent_following_list(
     after_blank = False
     for j in range(start_idx, len(lines)):
         line = lines[j]
-        in_fence = in_fence and j in fenced and j - 1 not in closers
+        in_fence = in_fence and fenced.get(j) == fenced.get(j - 1)
         if not line.strip():
-            after_blank = not in_fence or j in closers
+            after_blank = not in_fence or fenced.get(j + 1) != fenced[j]
             continue
         if in_fence:
             lines[j] = _shift(line, first, indent, delta)
@@ -242,17 +242,15 @@ def _is_list_item(text: str) -> bool:
     return bool(re.match(r"(?:[-*+]|\d+[.)]) ", text))
 
 
-def fix_metadata_blocks(
-    lines: list[str], fenced: frozenset[int], closers: frozenset[int]
-) -> list[str]:
+def fix_metadata_blocks(lines: list[str], fenced: dict[int, int]) -> list[str]:
     """Convert **Label:** lines to list items, indent following lists.
 
     The labels of a block all take the first one's indent. Also indents the
     list that follows the block, fenced lines (the indexes in fenced) included:
     a fenced block under a moved item moves with it, whole, or stays when the
-    list ends before it; closers marks where each block ends. Fenced lines are
-    never read as labels, nor a label written four spaces deep: indented code or
-    paragraph text.
+    list ends before it; the segment number fenced maps each to tells the blocks
+    apart. Fenced lines are never read as labels, nor a label written four
+    spaces deep: indented code or paragraph text.
     """
     deep = {i for i, line in enumerate(lines) if _is_deep(line)}
     lines = list(lines)
@@ -275,7 +273,7 @@ def fix_metadata_blocks(
                 if found_blank:
                     result.append("\n")
                 # The moved lines are read next: they may hold further blocks
-                _indent_following_list(lines, j, indent, fenced, closers)
+                _indent_following_list(lines, j, indent, fenced)
                 i = j
                 continue
         result.append(line)
@@ -294,25 +292,25 @@ def fix_metadata_segments(segments: list[Segment]) -> list[Segment]:
 
 def _across_segments(
     segments: list[Segment],
-    fix: Callable[[list[str], frozenset[int], frozenset[int]], list[str]],
+    fix: Callable[[list[str], dict[int, int]], list[str]],
 ) -> list[Segment]:
     """Apply fix to the lines of all segments, the protected ones fenced.
 
-    The fix also takes the index of each protected segment's last line.
+    The fix also takes a map from each protected line's index to its segment's
+    number.
 
     The fix keeps the line count: it converts and indents lines, and never
     adds or removes one, so each segment takes back its own span.
     """
     lines = flatten_segments(segments)
-    fenced: set[int] = set()
-    closers: set[int] = set()
+    fenced: dict[int, int] = {}
     start = 0
-    for segment in segments:
+    for number, segment in enumerate(segments):
         if not segment.processable:
-            fenced.update(range(start, start + len(segment.lines)))
-            closers.add(start + len(segment.lines) - 1)
+            span = range(start, start + len(segment.lines))
+            fenced.update(dict.fromkeys(span, number))
         start += len(segment.lines)
-    fixed = fix(lines, frozenset(fenced), frozenset(closers))
+    fixed = fix(lines, fenced)
     result = []
     start = 0
     for segment in segments:

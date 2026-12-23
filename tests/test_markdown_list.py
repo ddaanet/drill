@@ -130,7 +130,7 @@ def test_metadata_list_indentation_works_with_metadata_blocks() -> None:
         "- `plans/phase-1.md`\n",
         "- `plans/phase-2.md`\n",
     ]
-    lines = fix_metadata_blocks(input_lines, frozenset(), frozenset())
+    lines = fix_metadata_blocks(input_lines, {})
     assert lines == expected
 
 
@@ -478,5 +478,4 @@ def test_blank_line_inside_a_fence_does_not_separate_the_lists() -> None:
 def test_blank_line_ending_an_unclosed_fence_separates_the_lists() -> None:
     """A blank line that closes an unclosed fence still ends the list."""
     text = "**Aa:** 1\n**Bb:** 2\n\n- x\n  ```\n  a\n\n1. y\n"
-    lines = md.process_lines(text.splitlines(keepends=True))
-    assert lines[-1] == "1. y\n"
+    assert _processed(text).endswith("\n1. y\n")
