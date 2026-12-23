@@ -15,7 +15,7 @@ from drill_markdown.inline_fixes import (
     find_inline_code_spans,
     map_outside_wrapped,
 )
-from drill_markdown.parsing import flatten_segments
+from drill_markdown.parsing import find_block_ends, flatten_segments
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -176,7 +176,10 @@ def _collect_metadata_block(
 
 
 def _indent_following_list(
-    lines: list[str], start_idx: int, indent: str, fenced: frozenset[int]
+    lines: list[str],
+    start_idx: int,
+    indent: str,
+    block_ends: dict[int, int],
 ) -> None:
     """Move the list at start_idx under a metadata block indented by indent.
 
@@ -187,6 +190,8 @@ def _indent_following_list(
     of the other kind (bullet or ordered) straight after a blank line: that
     one opens a separate list. A fenced block that opens inside the unit moves
     through its closing line, lines left of the first item's column included.
+    block_ends maps each block's opening line index to the index after it, so a
+    block right after another is a new one, read by the rules above.
     """
     if start_idx >= len(lines):
         return
@@ -195,15 +200,15 @@ def _indent_following_list(
         return
     bullet = _is_bullet(lines[start_idx][len(first) :])
     delta = len(indent) + 2 - len(first)
-    in_fence = False
+    fence_end = 0
     after_blank = False
     for j in range(start_idx, len(lines)):
         line = lines[j]
-        in_fence = in_fence and j in fenced
         if not line.strip():
-            after_blank = True
+            # A blank line with more of its block to come separates no lists
+            after_blank = j + 1 >= fence_end
             continue
-        if in_fence:
+        if j < fence_end:
             lines[j] = _shift(line, first, indent, delta)
             continue
         rest = line.removeprefix(first)
@@ -213,7 +218,7 @@ def _indent_following_list(
         if _is_list_item(rest) and after_blank and _is_bullet(rest) != bullet:
             break
         after_blank = False
-        in_fence = j in fenced
+        fence_end = block_ends.get(j, 0)
         lines[j] = f"{indent}  {rest}"
 
 
@@ -228,12 +233,12 @@ def _shift(line: str, first: str, indent: str, delta: int) -> str:
 
 def _is_bullet(text: str) -> bool:
     """Tell whether a list item's marker is a bullet rather than a number."""
-    return text[0] in "-*"
+    return text[0] in "-*+"
 
 
 def _is_list_item(text: str) -> bool:
     """Tell whether text starts with a list marker."""
-    return bool(re.match(r"[-*] |\d+\. ", text))
+    return bool(re.match(r"(?:[-*+]|\d+[.)]) ", text))
 
 
 def fix_metadata_blocks(lines: list[str], fenced: frozenset[int]) -> list[str]:
@@ -246,6 +251,7 @@ def fix_metadata_blocks(lines: list[str], fenced: frozenset[int]) -> list[str]:
     written four spaces deep: indented code or paragraph text.
     """
     deep = {i for i, line in enumerate(lines) if _is_deep(line)}
+    block_ends = find_block_ends(lines)
     lines = list(lines)
     result = []
     i = 0
@@ -266,7 +272,7 @@ def fix_metadata_blocks(lines: list[str], fenced: frozenset[int]) -> list[str]:
                 if found_blank:
                     result.append("\n")
                 # The moved lines are read next: they may hold further blocks
-                _indent_following_list(lines, j, indent, fenced)
+                _indent_following_list(lines, j, indent, block_ends)
                 i = j
                 continue
         result.append(line)

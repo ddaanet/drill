@@ -1,7 +1,7 @@
 """Inline markdown fixes for backticks and references.
 
-Handles escaping triple backticks in inline text and wrapping dunder references
-in backticks.
+Handles escaping runs of three or more backticks in inline text and wrapping
+dunder references in backticks.
 """
 
 from __future__ import annotations
@@ -11,7 +11,8 @@ from collections.abc import Callable, Iterator
 from re import Match
 from typing import Final
 
-from drill_markdown.fences import iter_fence_state, strip_quote
+from drill_markdown.fence_lines import strip_quote
+from drill_markdown.fences import iter_fence_state
 
 
 def fix_dunder_references(line: str) -> str:
@@ -28,24 +29,18 @@ def find_inline_code_spans(line: str) -> list[tuple[int, int]]:
     Returns list of (start, end) tuples marking protected regions.
 
     DESIGN DECISION (2026-01-06):
-    A span with 3 backtick delimiters is protected only when its content holds
-    no backtick and no word character follows its closing run (```inline```,
-    not ```x```y), or when its backticked content is padded the way CommonMark
-    needs to show them (see _is_plain_triple_span); otherwise it is IGNORED.
-    Every other span is protected.
+    A span delimited by runs of one or two backticks is protected. Runs of
+    three or more delimit a span only when _is_long_run_span says so;
+    otherwise the opening run is IGNORED, so it stays escapable.
 
     Rationale:
     - Single/double backtick spans like `code` and ``code`` are legitimate
       inline code that should be preserved
-    - Triple backtick sequences like ```python are fence markers that should
-      be escaped by escape_inline_backticks() to prevent them from being
-      interpreted as block delimiters
-    - A ```...``` span whose unpadded content holds backticks is almost always
-      fence markers in markdown about markdown, so it stays escapable; one
-      with plain content, or padded backticked content, is valid inline code
-      and passes through unchanged
-    - Four or more backticks are how inline code shows a ``` run, so they
-      pair by CommonMark's rule alone
+    - Runs of three or more like ```python or ```` are fence markers that
+      should be escaped by escape_inline_backticks() to prevent them from
+      being interpreted as block delimiters
+    - A long-run span with tight content, or padded to show a backtick, is
+      valid inline code and passes through unchanged
 
     CommonMark inline code span rules:
     - A backtick string is a run of one or more backtick characters
@@ -76,7 +71,7 @@ def find_inline_code_spans(line: str) -> list[tuple[int, int]]:
         # Search for closing backtick string of EXACT same length
         close_end = _find_closing_delimiter(line, i, delimiter_len)
         if close_end is not None and (
-            delimiter_len != 3 or _is_plain_triple_span(line, i, close_end)
+            delimiter_len < 3 or _is_long_run_span(line, i, close_end, delimiter_len)
         ):
             spans.append((start_pos, close_end))
             i = close_end
@@ -86,22 +81,30 @@ def find_inline_code_spans(line: str) -> list[tuple[int, int]]:
     return spans
 
 
-def _is_plain_triple_span(line: str, content_start: int, close_end: int) -> bool:
-    """Tell a triple-backtick inline span from two fence markers in prose.
+def _is_long_run_span(
+    line: str, content_start: int, close_end: int, length: int
+) -> bool:
+    """Tell a span delimited by 3+ backtick runs from two fence markers in prose.
 
-    A span's content holds no backtick and touches both runs, with no
-    whitespace inside either, and no word character follows its closing run.
-    ```python and ```javascript, or ```python and close with ```, are two
-    markers; ```inline``` is a span. Content holding backticks is a span only
-    in the padded form CommonMark needs to show them, one space inside each
-    run and a backtick next to it: ``` `` ```.
+    No alphanumeric follows the closing run, and the content either has no
+    whitespace at its edges, backticks inside allowed, or is padded with a
+    space inside each run to show a backtick. In runs of 3 the backtick is
+    next to one of those spaces, as in ``` `` ```; in longer runs it is
+    anywhere, as in ```` a ``` b ````. A line break counts as a space, as in
+    CommonMark; the indent and quote markers of the next line are not content.
+    ```inline``` is a span; ```python and ```javascript, or ```` to open and
+    ````, are two markers.
     """
-    content = line[content_start : close_end - 3]
+    content = re.sub(r"\n[ \t>]*", " ", line[content_start : close_end - length])
     if line[close_end : close_end + 1].isalnum():
         return False
-    if "`" in content:
-        return content.startswith(" `") and content.endswith("` ")
-    return content == content.strip()
+    if content == content.strip():
+        return True
+    if not (content.startswith(" ") and content.endswith(" ")):
+        return False
+    if length == 3:
+        return content.startswith(" `") or content.endswith("` ")
+    return "`" in content
 
 
 def _find_closing_delimiter(line: str, pos: int, length: int) -> int | None:
@@ -118,10 +121,11 @@ def _find_closing_delimiter(line: str, pos: int, length: int) -> int | None:
     return None
 
 
-def _escape_triple_backticks_in_line(line: str) -> str:
-    r"""Escape triple backticks in a line (outside protected spans).
+def _escape_triple_backticks_in_line(line: str, added: list[str]) -> str:
+    r"""Escape runs of 3+ backticks in a line (outside protected spans).
 
-    Returns line with triple backticks wrapped in double backticks.
+    Returns line with each such run wrapped in double backticks, and appends
+    each wrapper to added.
 
     Handles partial already-escaped patterns at boundaries:
     - `` `{3,}\w* `` - complete already-escaped pattern
@@ -141,13 +145,14 @@ def _escape_triple_backticks_in_line(line: str) -> str:
         if not m.group(3):  # Backslash escape or already escaped
             return m.group(0)
         # Unescaped - wrap it
-        return f"`` {m.group(3)}{m.group(4)} ``"
+        added.append(f"`` {m.group(3)}{m.group(4)} ``")
+        return added[-1]
 
     return re.sub(pattern, replacer, line)
 
 
 def escape_inline_backticks(lines: list[str]) -> list[str]:
-    """Escape triple backticks when they appear inline in text.
+    """Escape runs of 3+ backticks when they appear inline in text.
 
     Wraps ```language and ``` with double backticks (`` ``` ``) to prevent
     them from being interpreted as code fence markers by markdown parsers.
@@ -179,8 +184,24 @@ def map_outside_wrapped(
 
 
 def _escape_outside_spans(text: str) -> str:
-    """Escape triple backticks in text, leaving its inline code spans intact."""
-    return map_spans(text, _escape_triple_backticks_in_line, str)
+    """Escape runs of 3+ backticks in text, leaving its inline code spans intact.
+
+    Text is returned as written when a wrapper would not read back as a span:
+    it touches another run, or pairs with a `` run already there.
+    """
+    if "```" not in text:
+        return text
+    expected: list[str] = []
+
+    def keep(span: str) -> str:
+        expected.append(span)
+        return span
+
+    escaped = map_spans(
+        text, lambda gap: _escape_triple_backticks_in_line(gap, expected), keep
+    )
+    spans = [escaped[start:end] for start, end in find_inline_code_spans(escaped)]
+    return escaped if spans == expected else text
 
 
 def map_spans(
