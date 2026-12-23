@@ -452,6 +452,18 @@ def test_process_lines_keeps_a_long_run_span(line: str) -> None:
         ("- ```` **x:** ````\n", "- `` ```` `` **x:** `` ```` ``\n"),
         ("A ````.````s\n", "A `` ```` ``.`` ````s ``\n"),
         ("A ``` a `b` c ``` d\n", "A `` ``` `` a `b` c `` ``` `` d\n"),
+        (
+            "Use ```python and ```js, not ````x````y````.\n",
+            "Use `` ```python `` and `` ```js ``, not ````x````y````.\n",
+        ),
+        (
+            "Not ````x````y````, use ```python and ```js.\n",
+            "Not ````x````y````, use `` ```python `` and `` ```js ``.\n",
+        ),
+        (
+            "Use ```python and ```js, or ``` a `` b ``` c\n",
+            "Use `` ```python `` and `` ```js ``, or ``` a `` b ``` c\n",
+        ),
     ],
 )
 def test_process_lines_escapes_long_run_markers(line: str, expected: str) -> None:
@@ -467,6 +479,7 @@ def test_process_lines_escapes_long_run_markers(line: str, expected: str) -> Non
         "Say ````x````y```` here.\n",
         "A ``` a `` b ``` c\n",
         "A `` b `c` d ``` e\n",
+        "Use \\``` and ```python and ```js here.\n",
     ],
 )
 def test_process_lines_leaves_a_run_no_wrapper_can_hold(line: str) -> None:
@@ -484,4 +497,10 @@ def test_process_lines_leaves_a_run_no_wrapper_can_hold(line: str) -> None:
 def test_process_lines_keeps_a_padded_span_wrapped_in_a_container(text: str) -> None:
     """A continuation line's indent and quote markers are not span content."""
     lines = text.splitlines(keepends=True)
+    assert process_lines(lines) == lines
+
+
+def test_process_lines_checks_a_wrapper_against_the_whole_paragraph() -> None:
+    """A `` run on the line before would pair with the wrapper."""
+    lines = ["A stray `` run\n", "before ```python here.\n"]
     assert process_lines(lines) == lines

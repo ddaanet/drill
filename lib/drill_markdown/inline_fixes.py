@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Iterator
-from re import Match
 from typing import Final
 
 from drill_markdown.fence_lines import strip_quote
@@ -121,36 +120,6 @@ def _find_closing_delimiter(line: str, pos: int, length: int) -> int | None:
     return None
 
 
-def _escape_triple_backticks_in_line(line: str, added: list[str]) -> str:
-    r"""Escape runs of 3+ backticks in a line (outside protected spans).
-
-    Returns line with each such run wrapped in double backticks, and appends
-    each wrapper to added.
-
-    Handles partial already-escaped patterns at boundaries:
-    - `` `{3,}\w* `` - complete already-escaped pattern
-    - ^\s*`{3,}\w* `` - tail end of already-escaped pattern after whitespace
-
-    A backslash-escaped backtick is literal, as find_inline_code_spans reads
-    it, so it never counts toward a run: \```python is left as written.
-    """
-    # Pattern matches:
-    # 1. \\. - backslash escape (keep as-is)
-    # 2. `` (`{3,}\w*) `` - complete already-escaped (keep as-is)
-    # 3. ^\s*(`{3,}\w*) `` - tail of already-escaped after whitespace (keep as-is)
-    # 4. (`{3,})(\w*) - unescaped (wrap it)
-    pattern = r"\\.|`` (`{3,}\w*) ``|^\s*(`{3,}\w*) ``|(`{3,})(\w*)"
-
-    def replacer(m: Match[str]) -> str:
-        if not m.group(3):  # Backslash escape or already escaped
-            return m.group(0)
-        # Unescaped - wrap it
-        added.append(f"`` {m.group(3)}{m.group(4)} ``")
-        return added[-1]
-
-    return re.sub(pattern, replacer, line)
-
-
 def escape_inline_backticks(lines: list[str]) -> list[str]:
     """Escape runs of 3+ backticks when they appear inline in text.
 
@@ -164,7 +133,13 @@ def escape_inline_backticks(lines: list[str]) -> list[str]:
     - Idempotent: won't re-escape already escaped backticks
     """
     fence_state = list(iter_fence_state(lines))
-    escaped = map_outside_wrapped(fence_state, _escape_outside_spans)
+    escaped = [
+        line
+        for paragraph in _paragraphs(fence_state)
+        for line in re.findall(
+            r"[^\n]*\n|[^\n]+", _escape_outside_spans("".join(paragraph))
+        )
+    ]
     return [
         line if fenced else new for (line, fenced), new in zip(fence_state, escaped)
     ]
@@ -186,37 +161,70 @@ def map_outside_wrapped(
 def _escape_outside_spans(text: str) -> str:
     """Escape runs of 3+ backticks in text, leaving its inline code spans intact.
 
-    Text is returned as written when a wrapper would not read back as a span:
-    it touches another run, or pairs with a `` run already there.
+    A run is left as written when its wrapper would not read back as a span: it
+    touches another run, or pairs with a `` run already there. Wrapping starts
+    over after each success, so a second pass finds nothing more to wrap.
     """
-    expected: list[str] = []
-
-    def keep(span: str) -> str:
-        expected.append(span)
-        return span
-
-    escaped = map_spans(
-        text, lambda gap: _escape_triple_backticks_in_line(gap, expected), keep
-    )
-    spans = [escaped[start:end] for start, end in find_inline_code_spans(escaped)]
-    return escaped if spans == expected else text
+    while True:
+        spans = find_inline_code_spans(text)
+        for runs in _marker_groups(text, spans):
+            wrapped = _wrap_runs(text, spans, runs)
+            if wrapped is not None:
+                text = wrapped
+                break
+        else:
+            return text
 
 
-def map_spans(
-    text: str, gap_fn: Callable[[str], str], span_fn: Callable[[str], str]
-) -> str:
-    """Rebuild text, passing each inline code span to span_fn and the rest to gap_fn.
+def _marker_groups(
+    text: str, spans: list[tuple[int, int]]
+) -> list[list[tuple[int, int]]]:
+    r"""Group the runs of 3+ backticks outside spans that are wrapped together.
 
-    gap_fn is called on every gap, empty ones included, and must return "" for "".
+    Two consecutive runs of one length go together when no word follows either:
+    they may be meant as a span, and wrapping one would break it. Any other run,
+    as in ```python, is on its own.
+
+    A backslash-escaped backtick is literal, as find_inline_code_spans reads
+    it, so it never counts toward a run: \```python is left as written.
     """
+    groups: list[list[tuple[int, int]]] = []
+    unpaired: dict[int, list[tuple[int, int]]] = {}
+    gap_starts = [0, *(end for _, end in spans)]
+    gap_ends = [*(start for start, _ in spans), len(text)]
+    for gap_start, gap_end in zip(gap_starts, gap_ends):
+        for m in re.finditer(r"\\.|(`{3,})(\w*)", text[gap_start:gap_end]):
+            if not m.group(1):  # Backslash escape
+                continue
+            run = (gap_start + m.start(), gap_start + m.end())
+            length = len(m.group(1))
+            opener = unpaired.pop(length, None)
+            if opener is not None and not m.group(2):
+                opener.append(run)
+                continue
+            groups.append([run])
+            if not m.group(2):
+                unpaired[length] = groups[-1]
+    return groups
+
+
+def _wrap_runs(
+    text: str, spans: list[tuple[int, int]], runs: list[tuple[int, int]]
+) -> str | None:
+    """Wrap runs in double backticks, or return None if that changes the spans."""
     parts = []
+    expected = []
     pos = 0
-    for start, end in find_inline_code_spans(text):
-        parts.append(gap_fn(text[pos:start]))
-        parts.append(span_fn(text[start:end]))
+    for start, end in sorted([*spans, *runs]):
+        span = text[start:end]
+        if (start, end) in runs:
+            span = f"`` {span} ``"
+        parts += [text[pos:start], span]
+        expected.append(span)
         pos = end
-    parts.append(gap_fn(text[pos:]))
-    return "".join(parts)
+    wrapped = "".join([*parts, text[pos:]])
+    found = [wrapped[start:end] for start, end in find_inline_code_spans(wrapped)]
+    return wrapped if found == expected else None
 
 
 def split_wrapped_spans(
