@@ -81,6 +81,8 @@ named it. A plugin with no `vX.Y.Z` tag, here or on origin, has never been
 released: it takes no bump, and `just release` publishes the version
 `plugin.json` holds. Run `cd <repository root> && just release <bump>`, the path
 unquoted, with nothing else in the Bash call and no `MARKETPLACE_DIR=` prefix.
+A root containing a space cannot be written that way: have the user run the
+release from the `!` prompt.
 In `/ddaa:preflight`'s report, ` M memory` in
 the status is not a block; any other dirty path is one. The bump is picked here,
 so preflight's closing request for the release argument does not apply: with
