@@ -81,8 +81,7 @@ bundle; the README and the first umbrella release note say so.
 Done: the plugin is `drill` in this repo (commits through 54beae1b, docs/design.md
 D-7); released as v0.6.0; the marketplace entry `edify` renamed `drill` and
 bumped to 0.6.0 (marketplace repo `ddaanet/plugins`, checkout
-`~/code/claude-plugins`; its entry still points at `ddaanet/edify.git`, which
-GitHub redirects); the GitHub repo renamed `ddaanet/edify` to `ddaanet/drill`
+`~/code/claude-plugins`); the GitHub repo renamed `ddaanet/edify` to `ddaanet/drill`
 and `origin` repointed; the checkout moved to `~/code/drill`; the memory repo
 renamed `ddaanet/drill-memory`.
 
@@ -104,7 +103,7 @@ Next, in this order:
 
 Step 1 status, 2026-12-19: references updated in `claude-plugins` (marketplace
 entry `url` and `repository`, `CLAUDE.md` row, README section; pushed), in the
-memory tier (`edify:` skill names, `owned-projects.md` row; committed, unpushed),
+memory tier (`edify:` skill names, `owned-projects.md` row; pushed),
 and, uncommitted in their own trees, in `craft` and `sandbox-lies` (a
 `drill:dispatch` name in a shipped reference, with a release brief in each
 inbox) and `claude-plugin-dev` (`TODO.md`). `Emploi` has a brief. `cwd-safety`,
