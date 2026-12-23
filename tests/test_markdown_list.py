@@ -464,3 +464,12 @@ def test_fence_after_a_closed_one_ends_the_moved_list(opener: str, closer: str) 
         f"- **Aa:** 1\n- **Bb:** 2\n\n  - x\n    {opener}\n    a\n    {closer}\n{rest}"
     )
     assert _processed(head + block + rest) == expected
+
+
+def test_blank_line_inside_a_fence_does_not_separate_the_lists() -> None:
+    """An ordered item straight after the block stays in the moved bullet list."""
+    text = "**Aa:** 1\n**Bb:** 2\n\n- x\n  ```\n  a\n\n  b\n  ```\n1. y\n"
+    expected = (
+        "- **Aa:** 1\n- **Bb:** 2\n\n  - x\n    ```\n    a\n\n    b\n    ```\n  1. y\n"
+    )
+    assert _processed(text) == expected
