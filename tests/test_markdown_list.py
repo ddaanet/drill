@@ -130,7 +130,7 @@ def test_metadata_list_indentation_works_with_metadata_blocks() -> None:
         "- `plans/phase-1.md`\n",
         "- `plans/phase-2.md`\n",
     ]
-    lines = fix_metadata_blocks(input_lines, {})
+    lines = fix_metadata_blocks(input_lines, frozenset())
     assert lines == expected
 
 
@@ -479,3 +479,33 @@ def test_blank_line_ending_an_unclosed_fence_separates_the_lists() -> None:
     """A blank line that closes an unclosed fence still ends the list."""
     text = "**Aa:** 1\n**Bb:** 2\n\n- x\n  ```\n  a\n\n1. y\n"
     assert _processed(text).endswith("\n1. y\n")
+
+
+@pytest.mark.parametrize(
+    ("body", "moved"),
+    [
+        ("```python\ncode\n```\n", "  ```python\n  code\n  ```\n"),
+        ("\n```python\ncode\n```\n", "\n  ```python\n  code\n  ```\n"),
+        ("text\n\nmore\n", "  text\n\n  more\n"),
+    ],
+    ids=["nested-fence", "blank-then-fence", "text"],
+)
+def test_markdown_block_under_moved_item_moves_whole(body: str, moved: str) -> None:
+    """A markdown block moves through its closer, whatever its content holds."""
+    text = f"**Aa:** 1\n**Bb:** 2\n\n- x\n  ````markdown\n{body}  ````\n- y\n"
+    expected = (
+        f"- **Aa:** 1\n- **Bb:** 2\n\n  - x\n    ````markdown\n{moved}    ````\n  - y\n"
+    )
+    assert _processed(text) == expected
+
+
+def test_fence_after_a_closed_one_in_a_markdown_block_ends_the_list() -> None:
+    """A list in a markdown block moves its fence whole, not the next one."""
+    head = "````markdown\n**Aa:** 1\n**Bb:** 2\n\n- x\n"
+    block = "  ```\na\n  ```\n"
+    rest = "```\nb\n```\n- y\n````\n"
+    expected = (
+        "````markdown\n- **Aa:** 1\n- **Bb:** 2\n\n  - x\n"
+        f"    ```\n  a\n    ```\n{rest}"
+    )
+    assert _processed(head + block + rest) == expected

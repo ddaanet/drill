@@ -40,6 +40,24 @@ def _parse_fenced_block(
     return [head, *content, *tail]
 
 
+def find_block_ends(
+    lines: list[str], containers: tuple[Container, ...] = ()
+) -> dict[int, int]:
+    """Map each fenced block's opening line index to the index after the block.
+
+    Includes the blocks inside markdown blocks, read as ``parse_segments`` does.
+    """
+    ends: dict[int, int] = {}
+    for start, block in find_fenced_blocks(lines, containers).items():
+        ends[start] = block.end
+        if block.opener.info == "markdown":
+            inner = start + 1
+            content = lines[inner : block.end - block.closed]
+            nested = find_block_ends(content, block.opener.containers)
+            ends.update({inner + i: inner + end for i, end in nested.items()})
+    return ends
+
+
 def _protected(lines: list[str], start: int, end: int, info: str | None) -> Segment:
     """Make the protected segment of lines[start:end], a fenced block's part."""
     return Segment(
