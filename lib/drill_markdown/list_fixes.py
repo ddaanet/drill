@@ -176,7 +176,11 @@ def _collect_metadata_block(
 
 
 def _indent_following_list(
-    lines: list[str], start_idx: int, indent: str, fenced: frozenset[int]
+    lines: list[str],
+    start_idx: int,
+    indent: str,
+    fenced: frozenset[int],
+    closers: frozenset[int],
 ) -> None:
     """Move the list at start_idx under a metadata block indented by indent.
 
@@ -187,6 +191,8 @@ def _indent_following_list(
     of the other kind (bullet or ordered) straight after a blank line: that
     one opens a separate list. A fenced block that opens inside the unit moves
     through its closing line, lines left of the first item's column included.
+    closers holds the last index of each protected segment: a block ends there,
+    so one right after it is a new block, read by the rules above.
     """
     if start_idx >= len(lines):
         return
@@ -199,7 +205,7 @@ def _indent_following_list(
     after_blank = False
     for j in range(start_idx, len(lines)):
         line = lines[j]
-        in_fence = in_fence and j in fenced
+        in_fence = in_fence and j in fenced and j - 1 not in closers
         if not line.strip():
             after_blank = True
             continue
@@ -228,22 +234,25 @@ def _shift(line: str, first: str, indent: str, delta: int) -> str:
 
 def _is_bullet(text: str) -> bool:
     """Tell whether a list item's marker is a bullet rather than a number."""
-    return text[0] in "-*"
+    return text[0] in "-*+"
 
 
 def _is_list_item(text: str) -> bool:
     """Tell whether text starts with a list marker."""
-    return bool(re.match(r"[-*] |\d+\. ", text))
+    return bool(re.match(r"(?:[-*+]|\d+[.)]) ", text))
 
 
-def fix_metadata_blocks(lines: list[str], fenced: frozenset[int]) -> list[str]:
+def fix_metadata_blocks(
+    lines: list[str], fenced: frozenset[int], closers: frozenset[int]
+) -> list[str]:
     """Convert **Label:** lines to list items, indent following lists.
 
     The labels of a block all take the first one's indent. Also indents the
     list that follows the block, fenced lines (the indexes in fenced) included:
     a fenced block under a moved item moves with it, whole, or stays when the
-    list ends before it. Fenced lines are never read as labels, nor a label
-    written four spaces deep: indented code or paragraph text.
+    list ends before it; closers marks where each block ends. Fenced lines are
+    never read as labels, nor a label written four spaces deep: indented code or
+    paragraph text.
     """
     deep = {i for i, line in enumerate(lines) if _is_deep(line)}
     lines = list(lines)
@@ -266,7 +275,7 @@ def fix_metadata_blocks(lines: list[str], fenced: frozenset[int]) -> list[str]:
                 if found_blank:
                     result.append("\n")
                 # The moved lines are read next: they may hold further blocks
-                _indent_following_list(lines, j, indent, fenced)
+                _indent_following_list(lines, j, indent, fenced, closers)
                 i = j
                 continue
         result.append(line)
@@ -285,21 +294,25 @@ def fix_metadata_segments(segments: list[Segment]) -> list[Segment]:
 
 def _across_segments(
     segments: list[Segment],
-    fix: Callable[[list[str], frozenset[int]], list[str]],
+    fix: Callable[[list[str], frozenset[int], frozenset[int]], list[str]],
 ) -> list[Segment]:
     """Apply fix to the lines of all segments, the protected ones fenced.
+
+    The fix also takes the index of each protected segment's last line.
 
     The fix keeps the line count: it converts and indents lines, and never
     adds or removes one, so each segment takes back its own span.
     """
     lines = flatten_segments(segments)
     fenced: set[int] = set()
+    closers: set[int] = set()
     start = 0
     for segment in segments:
         if not segment.processable:
             fenced.update(range(start, start + len(segment.lines)))
+            closers.add(start + len(segment.lines) - 1)
         start += len(segment.lines)
-    fixed = fix(lines, frozenset(fenced))
+    fixed = fix(lines, frozenset(fenced), frozenset(closers))
     result = []
     start = 0
     for segment in segments:

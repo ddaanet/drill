@@ -130,7 +130,7 @@ def test_metadata_list_indentation_works_with_metadata_blocks() -> None:
         "- `plans/phase-1.md`\n",
         "- `plans/phase-2.md`\n",
     ]
-    lines = fix_metadata_blocks(input_lines, frozenset())
+    lines = fix_metadata_blocks(input_lines, frozenset(), frozenset())
     assert lines == expected
 
 
@@ -425,3 +425,42 @@ def test_fenced_block_under_moved_item_shifts_through_its_closer() -> None:
 def test_run_indented_four_spaces_is_left_as_written(text: str) -> None:
     """Four spaces make indented code or paragraph text, never a list."""
     assert _processed(text) == text
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (
+            "**Aa:** 1\n**Bb:** 2\n\n+ x\n+ y\n",
+            "- **Aa:** 1\n- **Bb:** 2\n\n  + x\n  + y\n",
+        ),
+        (
+            "**Aa:** 1\n**Bb:** 2\n\n1) x\n2) y\n",
+            "- **Aa:** 1\n- **Bb:** 2\n\n  1) x\n  2) y\n",
+        ),
+        (
+            "**Aa:** 1\n**Bb:** 2\n\n+ x\n\n- y\n\n1) z\n",
+            "- **Aa:** 1\n- **Bb:** 2\n\n  + x\n\n  - y\n\n1) z\n",
+        ),
+    ],
+    ids=["plus", "paren", "kinds"],
+)
+def test_moved_list_may_use_plus_or_paren_markers(text: str, expected: str) -> None:
+    """`+` is a bullet and `N)` a number: such lists move like any other."""
+    assert _processed(text) == expected
+
+
+@pytest.mark.parametrize(
+    ("opener", "closer"),
+    [("```", "```"), ("~~~", "~~~"), ("````", "`````")],
+    ids=["backtick", "tilde", "longer"],
+)
+def test_fence_after_a_closed_one_ends_the_moved_list(opener: str, closer: str) -> None:
+    """A column-0 block right after an item's block ends the list."""
+    head = "**Aa:** 1\n**Bb:** 2\n\n- x\n"
+    block = f"  {opener}\n  a\n  {closer}\n"
+    rest = f"{opener}\nb\n{closer}\n- y\n"
+    expected = (
+        f"- **Aa:** 1\n- **Bb:** 2\n\n  - x\n    {opener}\n    a\n    {closer}\n{rest}"
+    )
+    assert _processed(head + block + rest) == expected
