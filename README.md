@@ -58,7 +58,8 @@ just test       # tests only
 just format     # apply ruff fixes
 ```
 
-Design is recorded in `docs/design.md`.
+Design is recorded in
+[`docs/design.md`](https://github.com/ddaanet/drill/blob/main/docs/design.md).
 
 ## License
 
