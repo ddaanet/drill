@@ -91,10 +91,11 @@ def _is_long_run_span(
     space inside each run to show a backtick. In runs of 3 the backtick is
     next to one of those spaces, as in ``` `` ```; in longer runs it is
     anywhere, as in ```` a ``` b ````. A line break counts as a space, as in
-    CommonMark. ```inline``` is a span; ```python and ```javascript, or
-    ```` to open and ````, are two markers.
+    CommonMark; the indent and quote markers of the next line are not content.
+    ```inline``` is a span; ```python and ```javascript, or ```` to open and
+    ````, are two markers.
     """
-    content = line[content_start : close_end - length].replace("\n", " ")
+    content = re.sub(r"\n[ \t>]*", " ", line[content_start : close_end - length])
     if line[close_end : close_end + 1].isalnum():
         return False
     if content == content.strip():
@@ -120,10 +121,11 @@ def _find_closing_delimiter(line: str, pos: int, length: int) -> int | None:
     return None
 
 
-def _escape_triple_backticks_in_line(line: str) -> str:
+def _escape_triple_backticks_in_line(line: str, added: list[str]) -> str:
     r"""Escape runs of 3+ backticks in a line (outside protected spans).
 
-    Returns line with each such run wrapped in double backticks.
+    Returns line with each such run wrapped in double backticks, and appends
+    each wrapper to added.
 
     Handles partial already-escaped patterns at boundaries:
     - `` `{3,}\w* `` - complete already-escaped pattern
@@ -143,7 +145,8 @@ def _escape_triple_backticks_in_line(line: str) -> str:
         if not m.group(3):  # Backslash escape or already escaped
             return m.group(0)
         # Unescaped - wrap it
-        return f"`` {m.group(3)}{m.group(4)} ``"
+        added.append(f"`` {m.group(3)}{m.group(4)} ``")
+        return added[-1]
 
     return re.sub(pattern, replacer, line)
 
@@ -181,8 +184,22 @@ def map_outside_wrapped(
 
 
 def _escape_outside_spans(text: str) -> str:
-    """Escape runs of 3+ backticks in text, leaving its inline code spans intact."""
-    return map_spans(text, _escape_triple_backticks_in_line, str)
+    """Escape runs of 3+ backticks in text, leaving its inline code spans intact.
+
+    Text is returned as written when a wrapper would not read back as a span:
+    it touches another run, or pairs with a `` run already there.
+    """
+    expected: list[str] = []
+
+    def keep(span: str) -> str:
+        expected.append(span)
+        return span
+
+    escaped = map_spans(
+        text, lambda gap: _escape_triple_backticks_in_line(gap, expected), keep
+    )
+    spans = [escaped[start:end] for start, end in find_inline_code_spans(escaped)]
+    return escaped if spans == expected else text
 
 
 def map_spans(

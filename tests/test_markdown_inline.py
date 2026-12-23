@@ -359,7 +359,7 @@ def test_escape_inline_backticks_escapes_markers_around_backticked_text() -> Non
 def test_process_lines_leaves_escaped_backtick_before_marker() -> None:
     r"""A \` opening a backtick run is literal and is not part of a marker."""
     first = process_lines(["Use \\``` and ``` here.\n"])
-    assert first == ["Use \\``` and `` ``` `` here.\n"]
+    assert first == ["Use \\``` and ``` here.\n"]
     assert process_lines(first) == first
 
 
@@ -459,3 +459,29 @@ def test_process_lines_escapes_long_run_markers(line: str, expected: str) -> Non
     first = process_lines([line])
     assert first == [expected]
     assert process_lines(first) == first
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "Say ````x````y```` here.\n",
+        "A ``` a `` b ``` c\n",
+        "A `` b `c` d ``` e\n",
+    ],
+)
+def test_process_lines_leaves_a_run_no_wrapper_can_hold(line: str) -> None:
+    """Where wrapping would merge or split a span, the text stays as written."""
+    assert process_lines([line]) == [line]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "- Show ```\n  `x ``` here.\n",
+        "> Show ```\n> `x ``` here.\n",
+    ],
+)
+def test_process_lines_keeps_a_padded_span_wrapped_in_a_container(text: str) -> None:
+    """A continuation line's indent and quote markers are not span content."""
+    lines = text.splitlines(keepends=True)
+    assert process_lines(lines) == lines

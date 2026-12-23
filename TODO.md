@@ -1,4 +1,3 @@
 ## Remaining
 
 - Umbrella rename: create `ddaanet/edify`, the meta-plugin, after a drill release has published `plugin.json` `repository` as `ddaanet/drill` (committed on `dev`, unreleased) and pushed this repo. Creating it kills the GitHub redirect. The sibling-repo edits in `craft`, `sandbox-lies` and `claude-plugin-dev` sit uncommitted in their own trees. Order and status in `plans/brief-edify-umbrella-rename.md`, "Progress". Trigger: the next drill release.
-- Escaping a marker run can build a wrong span, stably: two runs that touch (````Say ````x````y````) merge their wrappers, a ``` ``` ``` span holding a `` run is split at it, and a ``` ``` ``` span wrapped onto an indented or quoted line is escaped though CommonMark reads it as a span (2026-12-23 reviews). Detail: `_escape_triple_backticks_in_line` and `_is_long_run_span` in `lib/drill_markdown/inline_fixes.py`. Trigger: a report of a corrupted span.
