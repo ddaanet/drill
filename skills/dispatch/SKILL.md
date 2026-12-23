@@ -85,10 +85,10 @@ missing one; verify a directive by running it verbatim under `env -i` from an
 unrelated directory.
 
 Every Bash call in a subagent starts with `cd "<dir>" &&`: a bare call runs
-wherever the main session is at that moment. The exception is a command that
-relies on `sandbox.excludedCommands`, such as `just release <bump>`: a `cd`
-keeps the call sandboxed, so the command goes alone in its call, with the main
-session already in that directory.
+wherever the main session is at that moment. A command that relies on
+`sandbox.excludedCommands`, such as `just release`, takes the path unquoted and
+nothing else in the call, `cd <dir> && just release <bump>`, with the main
+session already in that directory. Otherwise the call stays sandboxed.
 
 The prompt to an agent that has the Skill tool opens with a load step, before
 the task: invoke the repository's recall skill against the task
