@@ -207,7 +207,7 @@ def _indent_following_list(
         line = lines[j]
         in_fence = in_fence and j in fenced and j - 1 not in closers
         if not line.strip():
-            after_blank = not in_fence
+            after_blank = not in_fence or j in closers
             continue
         if in_fence:
             lines[j] = _shift(line, first, indent, delta)

@@ -473,3 +473,10 @@ def test_blank_line_inside_a_fence_does_not_separate_the_lists() -> None:
         "- **Aa:** 1\n- **Bb:** 2\n\n  - x\n    ```\n    a\n\n    b\n    ```\n  1. y\n"
     )
     assert _processed(text) == expected
+
+
+def test_blank_line_ending_an_unclosed_fence_separates_the_lists() -> None:
+    """A blank line that closes an unclosed fence still ends the list."""
+    text = "**Aa:** 1\n**Bb:** 2\n\n- x\n  ```\n  a\n\n1. y\n"
+    lines = md.process_lines(text.splitlines(keepends=True))
+    assert lines[-1] == "1. y\n"
