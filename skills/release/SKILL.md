@@ -79,7 +79,9 @@ user-visible capability lands or an installed setup changes (a file path or
 shape, a hook or command name); `patch` otherwise; `major` only when the user
 named it. Run `just release <bump>` alone in its Bash call, with no `cd` prefix
 and no `MARKETPLACE_DIR=` prefix. In `/ddaa:preflight`'s report, ` M memory` in
-the status is not a block; any other dirty path is one.
+the status is not a block; any other dirty path is one. The bump is picked here,
+so preflight's closing request for the release argument does not apply: with
+every check passing, go on to `just release`.
 
 The toolkit version is the `.version` in `plugin-dev/.claude-plugin/plugin.json`,
 or `plugin-dev/VERSION` before 0.21.0.
