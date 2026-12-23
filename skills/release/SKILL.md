@@ -77,8 +77,11 @@ fix commits until a pass returns only lows.
 Pick the bump from the delta and say which in the reply: `minor` when a
 user-visible capability lands or an installed setup changes (a file path or
 shape, a hook or command name); `patch` otherwise; `major` only when the user
-named it. Run `just release <bump>` alone in its Bash call, with no `cd` prefix
-and no `MARKETPLACE_DIR=` prefix. In `/ddaa:preflight`'s report, ` M memory` in
+named it. A plugin with no `vX.Y.Z` tag, here or on origin, has never been
+released: it takes no bump, and `just release` publishes the version
+`plugin.json` holds. Run `cd <repository root> && just release <bump>`, the path
+unquoted, with nothing else in the Bash call and no `MARKETPLACE_DIR=` prefix.
+In `/ddaa:preflight`'s report, ` M memory` in
 the status is not a block; any other dirty path is one. The bump is picked here,
 so preflight's closing request for the release argument does not apply: with
 no check failing, go on to `just release`.
