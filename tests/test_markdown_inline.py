@@ -538,13 +538,14 @@ def test_fix_backtick_spaces_quotes_a_span_hugged_by_punctuation(
         "- old: ```` ```bash ````\n",
         "Lines like ```` ``` ```` do not match.\n",
         "Example: ```a`b``` ends.\n",
-        "Example: ````a```b```` ends.\n",
         "A ```` using ``` triple ```` b\n",
+        "see ````\nx ``` y ```` here\n",
     ],
 )
 def test_process_lines_keeps_a_long_run_span(line: str) -> None:
     """Tight content, backticks included, or padded backticks make a span."""
-    assert process_lines([line]) == [line]
+    lines = line.splitlines(keepends=True)
+    assert process_lines(lines) == lines
 
 
 @pytest.mark.parametrize(
@@ -553,10 +554,11 @@ def test_process_lines_keeps_a_long_run_span(line: str) -> None:
         ("A ```` or ```` b\n", "A `` ```` `` or `` ```` `` b\n"),
         ("- ```` **x:** ````\n", "- `` ```` `` **x:** `` ```` ``\n"),
         ("A ````.````s\n", "A `` ```` ``.`` ````s ``\n"),
+        ("A ``` a `b` c ``` d\n", "A `` ``` `` a `b` c `` ``` `` d\n"),
     ],
 )
 def test_process_lines_escapes_long_run_markers(line: str, expected: str) -> None:
-    """Runs of four or more follow the span rule of runs of three."""
+    """Marker runs are escaped, stably."""
     first = process_lines([line])
     assert first == [expected]
     assert process_lines(first) == first

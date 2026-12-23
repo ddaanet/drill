@@ -23,8 +23,8 @@
 ## Triple Backtick Quoting
 
 **Without spaces around content:**
-- Quote double backticks: ``` using `` double ```
-- Multiple in content: ``` use `` and `` backticks ```
+- Quote double backticks: `` ``` `` using `` double `` ``` ``
+- Multiple in content: `` ``` `` use `` and `` backticks `` ``` ``
 
 **With spaces for consistency (when content starts/ends with backticks):**
 - Double backtick: ``` `` ``` (spaces at both ends)
@@ -35,8 +35,8 @@
 ## Mixed Quoting
 
 **Using triple backticks to quote both single and double:**
-- Mixed: ``` using ` single and `` double ```
-- Complex: ``` quote ` or `` or both ```
+- Mixed: `` ``` `` using ` single and `` double `` ``` ``
+- Complex: `` ``` `` quote ` or `` or both `` ``` ``
 - At boundaries: ``` ` and `` mixed ```
 
 ## Quadruple Backtick Quoting

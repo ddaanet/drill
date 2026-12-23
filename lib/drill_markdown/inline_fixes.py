@@ -38,8 +38,8 @@ def find_inline_code_spans(line: str) -> list[tuple[int, int]]:
     - Runs of three or more like ```python or ```` are fence markers that
       should be escaped by escape_inline_backticks() to prevent them from
       being interpreted as block delimiters
-    - A long-run span with tight content, or padded content holding a
-      backtick, is valid inline code and passes through unchanged
+    - A long-run span with tight content, or padded to show a backtick, is
+      valid inline code and passes through unchanged
 
     CommonMark inline code span rules:
     - A backtick string is a run of one or more backtick characters
@@ -86,17 +86,23 @@ def _is_long_run_span(
     """Tell a span delimited by 3+ backtick runs from two fence markers in prose.
 
     No alphanumeric follows the closing run, and the content either has no
-    whitespace at its edges, backticks inside allowed, or holds a backtick
-    and is padded with a space inside each run, as in ```` a ``` b ````.
-    ```inline``` is a span;
-    ```python and ```javascript, or ```` to open and ````, are two markers.
+    whitespace at its edges, backticks inside allowed, or is padded with a
+    space inside each run to show a backtick. In runs of 3 the backtick is
+    next to one of those spaces, as in ``` `` ```; in longer runs it is
+    anywhere, as in ```` a ``` b ````. A line break counts as a space, as in
+    CommonMark. ```inline``` is a span; ```python and ```javascript, or
+    ```` to open and ````, are two markers.
     """
-    content = line[content_start : close_end - length]
+    content = line[content_start : close_end - length].replace("\n", " ")
     if line[close_end : close_end + 1].isalnum():
         return False
     if content == content.strip():
         return True
-    return "`" in content and content.startswith(" ") and content.endswith(" ")
+    if not (content.startswith(" ") and content.endswith(" ")):
+        return False
+    if length == 3:
+        return content.startswith(" `") or content.endswith("` ")
+    return "`" in content
 
 
 def _find_closing_delimiter(line: str, pos: int, length: int) -> int | None:
