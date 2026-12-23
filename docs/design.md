@@ -97,7 +97,7 @@ root: `.claude-plugin/plugin.json`, `skills/`, `agents/`, and `bin/` with the
   as `references/` nodes written in the skill's voice, not as repository memory.
 - D-7: The plugin is named `drill`, not `edify`. Edify is the umbrella name of
   the whole system; this plugin is one part of it, so it takes a name of its own
-  (brief at `plans/brief-edify-umbrella-rename.md`). Skills are invoked as
+  (`docs/design.md` in `ddaanet/edify`). Skills are invoked as
   `/drill:<name>`, the scripts are `drill-markdown` and `drill-count-tokens`, and
   the config file is `~/.config/drill/config.toml`.
 

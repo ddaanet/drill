@@ -1,1 +1,3 @@
-The release after v0.6.0 is out and published `plugin.json` `repository` as `ddaanet/drill`. The backtick-span rule shipped as is by default: two bare triple-backtick markers can now read as one span and stay unescaped; my human partner has not ruled on it. Next actionable item: the umbrella rename in `TODO.md`. First action: wait for my human partner's go-ahead.
+## Current task
+
+The umbrella rename: `ddaanet/edify`, the meta-plugin, is set up in `~/code/edify` with its design doc, release toolkit, gitlore memory and dogfood copy, ready for its first release (0.7.0), which is my human partner's call. First action: ask whether to release `edify`.
