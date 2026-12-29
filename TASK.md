@@ -1,1 +1,1 @@
-Next in drill is the evaluation of a cleanup of the markdown fixer and its tests, scoped to what LLMs have been observed to produce: `plans/2026-12-29-markdown-fixer-cleanup.md`. The first action is to read it and get my human partner's decision on its steps.
+Next in drill is the release. The 200k dispatch stop and the markdown fixer cleanup are committed and reviewed on `dev`, and my human partner treats the stop as advisory. The first action is `/drill:release`, once my human partner names it.

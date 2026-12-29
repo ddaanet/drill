@@ -111,13 +111,12 @@ root: `.claude-plugin/plugin.json`, `skills/`, `agents/`, and `bin/` with the
     included). There are no containers and no indented code: a fence line at any
     depth opens a block, which without such a closer runs to the end of the
     document or of its quote, not of its list item.
-  - A list moved under `**Label:**` lines stops at a line indented less than its
-    first item. A fenced code body there leaves the closer unmoved and out of
+  - Moving a list under `**Label:**` lines can stop at a fenced code body
+    indented no more than the list's first item. The closer then stays out of
     the opener's column, so the output's fence is unclosed.
   - `+` and `N)` lists are not moved.
-  - A code span wraps within a paragraph, which ends only at a blank line, a
-    fence, a list item, a heading or a table row: not at a setext underline, a
-    thematic break, an HTML block or a change of quote depth.
+  - A code span can pair across an HTML block's opening line or a change of
+    quote depth.
   - Two bare runs of three or more backticks around a spaced code span read as
     one span and are not escaped.
   - Dunder names in headings are left as written.
