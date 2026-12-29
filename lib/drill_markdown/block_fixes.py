@@ -107,11 +107,8 @@ def _opens_inner_block(lines: list[str], i: int, bare: Fence, opener: Fence) -> 
     The fence is indented like the outer opener, so its column tells nothing.
     Its column has it close the outer block, and valid input is full of blocks
     followed by text and a bare block. So it opens one only when it does not
-    look like a closer, the next fence is bare and as long as this one, its
-    likely closer, and either of these holds:
-
-    - The next fence looks like a closer.
-    - A blank line or a colon introduces this fence but not the next one.
+    look like a closer, and the next fence, its likely closer, is bare, as long
+    as this one, and looks like a closer.
     """
     if _looks_like_closer(lines, i):
         return False
@@ -121,21 +118,9 @@ def _opens_inner_block(lines: list[str], i: int, bare: Fence, opener: Fence) -> 
             return (
                 not fence.info
                 and fence.length == bare.length
-                and (
-                    _looks_like_closer(lines, k)
-                    or (
-                        _is_introduced(lines[i - 1])
-                        and not _is_introduced(lines[k - 1])
-                    )
-                )
+                and _looks_like_closer(lines, k)
             )
     return False
-
-
-def _is_introduced(before: str) -> bool:
-    """Tell whether the line before a fence introduces a block."""
-    text = before.strip().rstrip("*_")
-    return not text or text.endswith(":")
 
 
 def _looks_like_closer(lines: list[str], i: int) -> bool:

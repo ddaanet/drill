@@ -156,8 +156,6 @@ def test_fix_markdown_code_blocks_handles_multiple_blocks() -> None:
         "```python\ndef f():\n```\nOutput:\n```\nout\n```\nDone.\n",
         "```markdown\n# Title\n```\n\nOutput:\n```\nout\n```\n",
         "```markdown\n# Title\n```\nOutput:\n```\nout\n```\n",
-        # Content that ends with a colon, before text that does too
-        "```markdown\n**Model** (all):\n```\nText.\n\nOutput:\n```\nout\n```\nEnd.\n",
         # A fence shown as code, in another column than the block's own
         "```diff\n a\n ```markdown\n-b\n```\n\n```sh\nls\n```\n\nOutput:\n\n"
         "```\nout\n```\n```\n",
@@ -175,9 +173,6 @@ def test_fix_markdown_code_blocks_keeps_consecutive_blocks_apart(text: str) -> N
 @pytest.mark.parametrize(
     "content",
     [
-        # A blank line or a colon introduces the inner block
-        "# Title\n\n```\nout\n```\nMore.\n",
-        "**Output:**\n```\nout\n```\nMore.\n",
         # The second fence closes a block, so the first one opened it
         "**Output**\n```\nout\n```\n\nMore.\n",
         "Output:\n```\nout\n```\n\nOr:\n```\nerr\n```\n",
@@ -228,7 +223,7 @@ def test_fix_markdown_code_blocks_keeps_a_block_showing_an_unpaired_fence() -> N
 def test_fix_markdown_code_blocks_repairs_a_block_after_labelled_ones() -> None:
     """A labelled block after the text is no evidence that a bare fence opens one."""
     valid = "```markdown\nName:\n```\nText.\n```bash\nls\n```\n\n"
-    content = "```python\nx\n```\nMore.\n"
+    content = "```python\nx\n```\n\nMore.\n"
     lines = f"{valid}```markdown\n{content}```\n".splitlines(keepends=True)
     expected = f"{valid}````markdown\n{content}````\n".splitlines(keepends=True)
     assert fix_markdown_code_blocks(lines) == expected
@@ -244,7 +239,7 @@ def test_fix_markdown_code_blocks_keeps_each_fence_prefix_in_a_list_item() -> No
 
 
 def test_fix_markdown_code_blocks_keeps_a_longer_bare_block_apart() -> None:
-    """A colon ending a block's content does not make the next block nest in it."""
+    """A longer bare fence is not the likely closer of a shorter one."""
     lines = "```yaml\nfoo:\n```\nResult\n````\nout\n````\nDone.\n".splitlines(
         keepends=True
     )

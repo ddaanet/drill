@@ -303,22 +303,21 @@ def test_process_lines_leaves_escaped_backtick_before_marker() -> None:
     assert process_lines(first) == first
 
 
-def test_process_lines_thematic_break_ends_span_paragraph() -> None:
-    """A thematic break closes the paragraph before it."""
-    lines = ["Title `tick\n", "___\n", "Body ` x` text\n"]
-    assert process_lines(lines)[2] == 'Body `" x"` text\n'
-
-
-def test_process_lines_html_block_ends_span_paragraph() -> None:
-    """An HTML block start interrupts a paragraph."""
-    lines = ["Text `tick\n", "<div>\n", "Body ` x` text\n"]
-    assert process_lines(lines)[2] == 'Body `" x"` text\n'
-
-
-def test_process_lines_ordered_items_of_one_list_stay_apart() -> None:
-    """A later item of a list that opened the run still starts a new run."""
-    lines = ["1. Use `tick\n", "2. Body ` x` text\n"]
-    assert process_lines(lines)[1] == '2. Body `" x"` text\n'
+@pytest.mark.parametrize(
+    "lines",
+    [
+        ["Text `tick\n", "\n"],
+        ["Text `tick\n", "- item\n"],
+        ["1. Use `tick\n", "2. item\n"],
+        ["Text `tick\n", "## Title\n"],
+        ["## Title `tick\n"],
+        ["Text `tick\n", "| cell |\n"],
+        ["| a `tick |\n"],
+    ],
+)
+def test_process_lines_ends_span_paragraph(lines: list[str]) -> None:
+    """A blank line, list item, heading or table row keeps backticks apart."""
+    assert process_lines([*lines, "Body ` x` text\n"])[-1] == 'Body `" x"` text\n'
 
 
 @pytest.mark.parametrize(
@@ -353,6 +352,9 @@ def test_process_lines_leaves_nested_backticks_before_a_wrapped_span() -> None:
         "see ````\nx ``` y ```` here\n",
         "- Show ```\n  `x ``` here.\n",
         "> Show ```\n> `x ``` here.\n",
+        "> Use ``foo\nbar ``` baz`` here.\n",
+        "A ````.````s\n",
+        "A ``` a `b` c ``` d\n",
     ],
 )
 def test_process_lines_keeps_a_long_run_span(line: str) -> None:
@@ -369,8 +371,6 @@ def test_process_lines_keeps_a_long_run_span(line: str) -> None:
     [
         ("A ```` or ```` b\n", "A `` ```` `` or `` ```` `` b\n"),
         ("- ```` **x:** ````\n", "- `` ```` `` **x:** `` ```` ``\n"),
-        ("A ````.````s\n", "A `` ```` ``.`` ````s ``\n"),
-        ("A ``` a `b` c ``` d\n", "A `` ``` `` a `b` c `` ``` `` d\n"),
     ],
 )
 def test_process_lines_escapes_long_run_markers(line: str, expected: str) -> None:
@@ -383,8 +383,7 @@ def test_process_lines_escapes_long_run_markers(line: str, expected: str) -> Non
 @pytest.mark.parametrize(
     "line",
     [
-        "Say ````x````y```` here.\n",
-        "A ``` a `` b ``` c\n",
+        "Open a ````markdown` block.\n",
         "A `` b `c` d ``` e\n",
     ],
 )

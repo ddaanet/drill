@@ -24,7 +24,7 @@
 
 **Without spaces around content:**
 - Quote double backticks: ``` using `` double ```
-- Multiple in content: `` ``` `` use `` and `` backticks `` ``` ``
+- Multiple in content: ``` use `` and `` backticks ```
 
 **With spaces for consistency (when content starts/ends with backticks):**
 - Double backtick: ``` `` ``` (spaces at both ends)

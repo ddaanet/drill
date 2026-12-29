@@ -76,25 +76,15 @@ def _is_long_run_span(
 ) -> bool:
     """Tell a span delimited by 3+ backtick runs from two fence markers in prose.
 
-    No alphanumeric follows the closing run, and the content either has no
-    whitespace at its edges, backticks inside allowed, or is padded with a
-    space inside each run to show a backtick. In runs of 3 the backtick is
-    next to one of those spaces, as in ``` `` ```; in longer runs it is
-    anywhere, as in ```` a ``` b ````. A line break counts as a space, as in
-    CommonMark; the indent and quote markers of the next line are not content.
-    ```inline``` is a span; ```python and ```javascript, or ```` to open and
-    ````, are two markers.
+    A span's content is tight at both edges, or has a space at both edges and
+    holds a backtick. ```inline``` is a span; ```python and ```javascript, or
+    ```` to open and ````, are two markers. A line break counts as a space, as
+    in CommonMark; the indent and quote markers of the next line are not content.
     """
     content = re.sub(r"\n[ \t>]*", " ", line[content_start : close_end - length])
-    if line[close_end : close_end + 1].isalnum():
-        return False
     if content == content.strip():
         return True
-    if not (content.startswith(" ") and content.endswith(" ")):
-        return False
-    if length == 3:
-        return content.startswith(" `") or content.endswith("` ")
-    return "`" in content
+    return content.startswith(" ") and content.endswith(" ") and "`" in content
 
 
 def _find_closing_delimiter(line: str, pos: int, length: int) -> int | None:
@@ -218,8 +208,7 @@ def split_wrapped_spans(
 
     Returns, per line, its pieces in order, each flagged True when it lies
     inside a span that crosses a line break. Spans pair within a paragraph,
-    which ends at a blank line, a fence, or a line that interrupts it under
-    CommonMark rules.
+    which ends at a blank line, a fence, a list item, a heading or a table row.
     """
     pieces: list[list[tuple[str, bool]]] = []
     for paragraph in _paragraphs(fence_state):
@@ -254,7 +243,7 @@ def _paragraphs(fence_state: list[tuple[str, bool]]) -> Iterator[list[str]]:
     """
     group: list[str] = []
     for line, fenced in fence_state:
-        if fenced or (group and _breaks_paragraph(group, line)):
+        if fenced or (group and _breaks_paragraph(group[-1], line)):
             if group:
                 yield group
             group = []
@@ -266,46 +255,19 @@ def _paragraphs(fence_state: list[tuple[str, bool]]) -> Iterator[list[str]]:
         yield group
 
 
-def _breaks_paragraph(group: list[str], line: str) -> bool:
-    """Tell whether line starts a new run after the lines of group.
-
-    An unquoted or less-quoted line after quoted paragraph text is a lazy
-    continuation of it. An ordered item interrupts a paragraph only when
-    numbered 1, unless the run opened with a list item.
-    """
-    previous_depth, previous_content = strip_quote(group[-1])
-    depth, content = strip_quote(line)
-    if not previous_content.strip() or not content.strip():
-        return True
-    if _SINGLE_LINE_BLOCK.match(previous_content) or _INTERRUPTER.match(content):
-        return True
-    if _ORDERED_ITEM.match(content) and _LIST_ITEM.match(strip_quote(group[0])[1]):
-        return True
-    return depth > previous_depth
+def _breaks_paragraph(previous: str, line: str) -> bool:
+    """Tell whether line starts a new run after the previous line of one."""
+    before = strip_quote(previous)[1]
+    content = strip_quote(line)[1]
+    return (
+        not before.strip()
+        or not content.strip()
+        or _HEADING_OR_ROW.match(before) is not None
+        or _BLOCK_START.match(content) is not None
+    )
 
 
-# Heading, table row, setext underline or thematic break: a following line
-# cannot continue it
-_SINGLE_LINE_BLOCK: Final = re.compile(
-    r"\s*(?:#{1,6}(?:\s|$)|\||(?:=+|-+|(?:-\s*){3,}|(?:\*\s*){3,}|(?:_\s*){3,})\s*$)"
-)
-_HTML_BLOCK_NAMES: Final = (
-    "address|article|aside|base|basefont|blockquote|body|caption|center|col"
-    "|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure"
-    "|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li"
-    "|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search"
-    "|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul"
-)
-# HTML block start of CommonMark types 1-6, the ones that interrupt a paragraph
-_HTML_BLOCK_START: Final = (
-    r"\s{0,3}<(?:(?:script|pre|style|textarea)(?:\s|>|$)|!--|\?|![A-Za-z]"
-    rf"|!\[CDATA\[|/?(?:{_HTML_BLOCK_NAMES})(?:\s|/?>|$))"
-)
-# Bullet item, ordered item numbered 1, HTML block, or a single-line block:
-# each interrupts a paragraph
-_INTERRUPTER: Final = re.compile(
-    rf"\s*(?:[-*+]|1[.)])\s|{_HTML_BLOCK_START}|{_SINGLE_LINE_BLOCK.pattern}",
-    re.IGNORECASE,
-)
-_ORDERED_ITEM: Final = re.compile(r"\s*\d+[.)]\s")
-_LIST_ITEM: Final = re.compile(r"\s*(?:[-*+]|\d+[.)])\s")
+# No following line continues a heading or a table row
+_HEADING_OR_ROW: Final = re.compile(r"\s*(?:#{1,6}(?:\s|$)|\|)")
+# List item, heading or table row
+_BLOCK_START: Final = re.compile(rf"\s*(?:[-*+]|\d+[.)])\s|{_HEADING_OR_ROW.pattern}")
