@@ -216,7 +216,7 @@ def test_prefix_detection_excludes_tree_diagrams() -> None:
     Lines with tree branch symbols (├, └, │) should be protected.
     """
     input_lines = [
-        "  ├─ fix_dunder_references\n",
+        "  ├─ fix_warning_lines\n",
         "  ├─ fix_metadata_blocks\n",
     ]
     expected = input_lines.copy()

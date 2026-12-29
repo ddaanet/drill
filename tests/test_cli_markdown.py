@@ -55,12 +55,12 @@ def test_markdown_processes_file_from_stdin(
 ) -> None:
     """Test: markdown command processes file from stdin."""
     filepath = tmp_path / "test.md"
-    filepath.write_text("## About __init__.py\n")
+    filepath.write_text("Use ``` here\n")
 
     result = run_script(str(filepath) + "\n")
 
     assert str(filepath) in result.output
-    assert filepath.read_text() == "## About `__init__.py`\n"
+    assert filepath.read_text() == "Use `` ``` `` here\n"
 
 
 def test_markdown_skips_unchanged_files(
@@ -68,7 +68,7 @@ def test_markdown_skips_unchanged_files(
 ) -> None:
     """Test: markdown command skips unchanged files."""
     filepath = tmp_path / "test.md"
-    filepath.write_text("## About `__init__.py`\n")
+    filepath.write_text("Use `` ``` `` here\n")
 
     result = run_script(str(filepath) + "\n")
 
@@ -82,13 +82,13 @@ def test_markdown_keeps_spaces_in_stdin_paths(
     # A trailing space cannot end a .md name, so the edge is a leading space
     # on a relative path.
     filepath = tmp_path / " lead.md"
-    filepath.write_text("## About __init__.py\n")
+    filepath.write_text("Use ``` here\n")
 
     result = run_script(" lead.md\n", cwd=tmp_path)
 
     assert result.exit_code == 0
     assert result.stderr == ""
-    assert filepath.read_text() == "## About `__init__.py`\n"
+    assert filepath.read_text() == "Use `` ``` `` here\n"
 
 
 def test_markdown_strips_crlf_from_stdin_paths(
@@ -96,13 +96,13 @@ def test_markdown_strips_crlf_from_stdin_paths(
 ) -> None:
     """Test: a CRLF-terminated path loses its carriage return."""
     filepath = tmp_path / "crlf.md"
-    filepath.write_text("## About __init__.py\n")
+    filepath.write_text("Use ``` here\n")
 
     result = run_script("crlf.md\r\n\r\n", cwd=tmp_path)
 
     assert result.exit_code == 0
     assert result.stderr == ""
-    assert filepath.read_text() == "## About `__init__.py`\n"
+    assert filepath.read_text() == "Use `` ``` `` here\n"
 
 
 def test_markdown_errors_on_non_md_file(
@@ -144,9 +144,9 @@ def test_markdown_processes_multiple_files(
     file2 = tmp_path / "test2.md"
     file3 = tmp_path / "test3.md"
 
-    file1.write_text("## About __init__.py\n")
-    file2.write_text("## About __name__.py\n")
-    file3.write_text("## About `__init__.py`\n")
+    file1.write_text("Use ``` here\n")
+    file2.write_text("Use ``` here\n")
+    file3.write_text("Use `` ``` `` here\n")
 
     input_text = f"{file1}\n{file2}\n{file3}\n"
 
@@ -167,11 +167,11 @@ def test_markdown_batch_processes_all_valid_files_despite_errors(
     missing = tmp_path / "missing.md"
     valid3 = tmp_path / "valid3.md"
 
-    valid1.write_text("## About __init__.py\n")
+    valid1.write_text("Use ``` here\n")
     invalid.write_text("content")
-    valid2.write_text("## About __name__.py\n")
+    valid2.write_text("Use ``` here\n")
     # missing.md doesn't exist
-    valid3.write_text("## About __main__.py\n")
+    valid3.write_text("Use ``` here\n")
 
     input_text = f"{valid1}\n{invalid}\n{valid2}\n{missing}\n{valid3}\n"
 
@@ -199,9 +199,9 @@ def test_markdown_batch_processes_all_valid_files_despite_errors(
     assert "does not exist" in error_messages or "does not exist" in output_text
 
     # Verify valid files were actually modified
-    assert valid1.read_text() == "## About `__init__.py`\n"
-    assert valid2.read_text() == "## About `__name__.py`\n"
-    assert valid3.read_text() == "## About `__main__.py`\n"
+    assert valid1.read_text() == "Use `` ``` `` here\n"
+    assert valid2.read_text() == "Use `` ``` `` here\n"
+    assert valid3.read_text() == "Use `` ``` `` here\n"
 
 
 def test_markdown_skips_and_reports_non_utf8_file(
@@ -211,14 +211,14 @@ def test_markdown_skips_and_reports_non_utf8_file(
     before = tmp_path / "before.md"
     bad = tmp_path / "bad.md"
     after = tmp_path / "after.md"
-    before.write_text("## About __init__.py\n")
+    before.write_text("Use ``` here\n")
     bad.write_bytes(b"\xff\xfe# x\n")
-    after.write_text("## About __name__.py\n")
+    after.write_text("Use ``` here\n")
 
     result = run_script(f"{before}\n{bad}\n{after}\n")
 
-    assert before.read_text() == "## About `__init__.py`\n"
-    assert after.read_text() == "## About `__name__.py`\n"
+    assert before.read_text() == "Use `` ``` `` here\n"
+    assert after.read_text() == "Use `` ``` `` here\n"
     assert bad.read_bytes() == b"\xff\xfe# x\n"
     assert f"Error: {bad} " in result.stderr
     assert "utf-8" in result.stderr.lower()
@@ -249,7 +249,7 @@ def test_markdown_reports_multiple_processing_errors(
 
     file2.write_text("```bash\n# Example\n```\ninner content\n```\n```\n")
 
-    file3.write_text("## About __init__.py\n")
+    file3.write_text("Use ``` here\n")
 
     input_text = f"{file1}\n{file2}\n{file3}\n"
 
@@ -278,4 +278,4 @@ def test_markdown_reports_multiple_processing_errors(
 
     assert file2.read_text() == "````bash\n# Example\n```\ninner content\n```\n````\n"
 
-    assert file3.read_text() == "## About `__init__.py`\n"
+    assert file3.read_text() == "Use `` ``` `` here\n"

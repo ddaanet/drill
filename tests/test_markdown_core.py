@@ -44,18 +44,18 @@ def test_process_lines_fixes_numbered_list_spacing() -> None:
 
 def test_process_file_returns_true_when_modified(tmp_path: Path) -> None:
     """Test: process_file returns True when modified."""
-    content = "## About __init__.py\n"
+    content = "Use ``` here\n"
     filepath = tmp_path / "test.md"
     filepath.write_text(content)
 
     result = process_file(filepath)
     assert result is True
-    assert filepath.read_text() == "## About `__init__.py`\n"
+    assert filepath.read_text() == "Use `` ``` `` here\n"
 
 
 def test_process_file_returns_false_when_unchanged(tmp_path: Path) -> None:
     """Test: process_file returns False when unchanged."""
-    content = "## About `__init__.py`\n"
+    content = "Use `` ``` `` here\n"
     filepath = tmp_path / "test.md"
     filepath.write_text(content)
 
@@ -67,8 +67,6 @@ def test_process_file_returns_false_when_unchanged(tmp_path: Path) -> None:
 def test_process_lines_is_idempotent() -> None:
     """Test: Running process_lines multiple times produces the same result."""
     input_lines = [
-        "## About __init__.py\n",
-        "\n",
         "Text mentioning ```python and ```bash code.\n",
         "\n",
         "**File:** test.py\n",

@@ -1,7 +1,6 @@
 """Inline markdown fixes for backticks and references.
 
-Handles escaping runs of three or more backticks in inline text and wrapping
-dunder references in backticks.
+Handles escaping runs of three or more backticks in inline text.
 """
 
 from __future__ import annotations
@@ -13,14 +12,6 @@ from typing import Final
 
 from drill_markdown.fence_lines import strip_quote
 from drill_markdown.fences import iter_fence_state
-
-
-def fix_dunder_references(line: str) -> str:
-    """Wrap __name__.py in backticks within headings."""
-    if line.startswith("#"):
-        # Negative lookbehind/lookahead to avoid double-wrapping
-        line = re.sub(r"(?<!`)(__[A-Za-z0-9_]+__(\.py)?)(?!`)", r"`\1`", line)
-    return line
 
 
 def find_inline_code_spans(line: str) -> list[tuple[int, int]]:

@@ -4,7 +4,7 @@ description: Document demonstrating YAML preservation
 version: 1.0
 ---
 
-# Module `__init__.py` Overview
+# Module Overview
 
 This document discusses initialization files in Python packages.
 

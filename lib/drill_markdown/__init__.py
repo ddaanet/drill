@@ -39,7 +39,6 @@ from drill_markdown.fences import Segment
 from drill_markdown.inline_fixes import (
     escape_inline_backticks,
     find_inline_code_spans,
-    fix_dunder_references,
 )
 from drill_markdown.list_fixes import (
     fix_backtick_spaces,
@@ -60,9 +59,9 @@ from drill_markdown.parsing import (
 # ============================================================================
 #
 # Order: fix_markdown_code_blocks (repairs malformed nesting so segments parse
-# by CommonMark), then escape_inline_backticks, fix_dunder_references,
-# fix_metadata_segments, fix_warning_lines, fix_nested_lists,
-# fix_numbered_list_spacing, fix_backtick_spaces
+# by CommonMark), then escape_inline_backticks, fix_metadata_segments,
+# fix_warning_lines, fix_nested_lists, fix_numbered_list_spacing,
+# fix_backtick_spaces
 #
 
 
@@ -71,9 +70,6 @@ def process_lines(lines: list[str]) -> list[str]:
     segments = parse_segments(fix_markdown_code_blocks(lines))
 
     segments = apply_fix_to_segments(segments, escape_inline_backticks)
-    segments = apply_fix_to_segments(
-        segments, lambda ls: [fix_dunder_references(line) for line in ls]
-    )
     segments = fix_metadata_segments(segments)
     segments = apply_fix_to_segments(segments, fix_warning_lines)
     segments = apply_fix_to_segments(segments, fix_nested_lists)
@@ -101,7 +97,6 @@ __all__ = [
     "escape_inline_backticks",
     "find_inline_code_spans",
     "fix_backtick_spaces",
-    "fix_dunder_references",
     "fix_markdown_code_blocks",
     "fix_metadata_blocks",
     "fix_metadata_segments",
