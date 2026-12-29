@@ -84,6 +84,12 @@ Bats tests with `set -e` and pre-set environment variables routinely mask a
 missing one; verify a directive by running it verbatim under `env -i` from an
 unrelated directory.
 
+The brief of any dispatch that could run long sets a hard stop at 200k tokens of
+context: there the agent stops mid-task and replies with a handoff naming what
+is done, what remains and which tests fail. This limit interrupts a running
+agent; the 150k in "Reuse agents across slices" decides whether a returned one
+gets another slice.
+
 Every Bash call in a subagent starts with `cd "<dir>" &&`: a bare call runs
 wherever the main session is at that moment. A command that relies on
 `sandbox.excludedCommands`, such as `just release`, takes the path unquoted and

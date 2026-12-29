@@ -1,3 +1,1 @@
-## Current task
-
-The umbrella rename: `ddaanet/edify`, the meta-plugin, is set up in `~/code/edify` with its design doc, release toolkit, gitlore memory and dogfood copy, ready for its first release (0.7.0), which is my human partner's call. First action: ask whether to release `edify`.
+Next in drill is the evaluation of a cleanup of the markdown fixer and its tests, scoped to what LLMs have been observed to produce: `plans/2026-12-29-markdown-fixer-cleanup.md`. The first action is to read it and get my human partner's decision on its steps.
