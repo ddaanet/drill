@@ -28,6 +28,8 @@ def _kept(block: str) -> tuple[str, str]:
         _kept(f"```yaml\nsteps:\n{RUN}```\n"),
         _kept(f"```python\nprint('''\n{RUN}''')\n```\n"),
         _kept(f"```\n{RUN}```\n"),
+        # A fence with an info string closes no block
+        _kept(f"```\n```python\n{RUN}```\n"),
         _kept(f"~~~\n{RUN}~~~\n"),
         _kept(f"````text\n```\n{RUN}````\n"),
         _kept(f"- a\n  - b\n\n    ```bash\n{RUN}    ```\n"),
@@ -54,6 +56,7 @@ def _kept(block: str) -> tuple[str, str]:
         "yaml",
         "python",
         "bare",
+        "info-string",
         "tilde",
         "longer",
         "nested-item",
