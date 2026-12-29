@@ -1,253 +1,93 @@
-"""Fence recognition follows CommonMark 0.31.2 §4.5 fenced code blocks."""
+"""Fence reading by column, over shapes observed in LLM-written markdown."""
 
 import importlib
 
 import pytest
 
-from tests.markdown_script import block_ends, md
+from tests.markdown_script import md
 
-fence_lines = importlib.import_module("drill_markdown.fence_lines")
+fences = importlib.import_module("drill_markdown.fences")
+block_fixes = importlib.import_module("drill_markdown.block_fixes")
 process_lines = md.process_lines
 
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        # A closing fence is at least as long as the opener, not exactly as long
-        "~~~\nx\n~~~~\n\n~~~\n` spaced `\n~~~\n",
-        # A fence line carrying an info string is content, not a nested opener
-        "~~~\n~~~example\n~~~\n\n~~~\n` spaced `\n~~~\n",
-    ],
-)
-def test_block_after_closed_tilde_block_stays_protected(text: str) -> None:
-    """The second block closes where CommonMark closes the first, so stays literal."""
-    lines = text.splitlines(keepends=True)
-    assert process_lines(lines) == lines
+# A run the fixer bullets when no block protects it
+RUN = "✅ one\n✅ two\n"
+FIXED = "- ✅ one\n- ✅ two\n"
+AFTER = f"\n{RUN}"
+AFTER_FIXED = f"\n{FIXED}"
 
 
-def test_info_string_fence_inside_block_does_not_nest() -> None:
-    """`~~~python` inside a `~~~text` block is content; the bare `~~~` closes it."""
-    lines = ["~~~text\n", "~~~python\n", "~~~\n", "after\n"]
-    assert block_ends(lines) == {0: 3}
-
-
-def test_fence_indented_four_spaces_is_not_a_fence() -> None:
-    """An indented traceback caret line opens no block, so later fixes still run."""
-    lines = [
-        "Traceback:\n",
-        "\n",
-        "    ~~~~~~^^^\n",
-        "\n",
-        "✅ one\n",
-        "✅ two\n",
-        "\n",
-        "A lone ```python marker.\n",
-    ]
-    expected = [
-        *lines[:4],
-        "- ✅ one\n",
-        "- ✅ two\n",
-        "\n",
-        "A lone `` ```python `` marker.\n",
-    ]
-    assert process_lines(lines) == expected
+def _kept(block: str) -> tuple[str, str]:
+    """Expect the block as written and, since it is closed, the run after it fixed."""
+    return block + AFTER, block + AFTER_FIXED
 
 
 @pytest.mark.parametrize(
-    ("line", "is_fence"),
+    ("text", "expected"),
     [
-        ("~~~\n", True),
-        ("   ~~~\n", True),
-        ("    ~~~\n", False),
-        ("\t~~~\n", False),
-        # The one space after `>` belongs to the block-quote marker
-        (">    ~~~\n", True),
-        (">     ~~~\n", False),
-        ("> >    ```\n", True),
-        ("> >     ```\n", False),
+        _kept(f"```yaml\nsteps:\n{RUN}```\n"),
+        _kept(f"```python\nprint('''\n{RUN}''')\n```\n"),
+        _kept(f"```\n{RUN}```\n"),
+        _kept(f"~~~\n{RUN}~~~\n"),
+        _kept(f"````text\n```\n{RUN}````\n"),
+        _kept(f"- a\n  - b\n\n    ```bash\n{RUN}    ```\n"),
+        _kept(f"- ```bash\n{RUN}  ```\n"),
+        _kept("> ```\n> ✅ one\n> ✅ two\n> ```\n"),
+        # A heredoc, its body and terminator left of the list step's block
+        _kept(f"1. Run:\n\n   ```bash\n   cat <<EOF\n{RUN}EOF\n   ```\n"),
+        # A fence in another column is content
+        _kept(f"```diff\n a\n     ```\n{RUN}```\n"),
+        # A traceback's carets open no block
+        _kept("Traceback:\n~~~~~~^^^\n"),
+        _kept("Traceback:\n\n    ~~~~~~^^^\n"),
+        # An unclosed block runs to the end
+        (f"```bash\n{RUN}", f"```bash\n{RUN}"),
+        # A markdown block's content is fixed, its last line too when unclosed
+        (f"```markdown\n{RUN}", f"```markdown\n{FIXED}"),
+        # The inner closer would end the block, and the outer one open another
+        (
+            f"```markdown\n```python\nx\n```\nMore\n```\n{AFTER}",
+            f"````markdown\n```python\nx\n```\nMore\n````\n{AFTER_FIXED}",
+        ),
+    ],
+    ids=[
+        "yaml",
+        "python",
+        "bare",
+        "tilde",
+        "longer",
+        "nested-item",
+        "marker-line",
+        "quoted",
+        "heredoc",
+        "other-column",
+        "carets",
+        "indented-carets",
+        "unclosed",
+        "unclosed-markdown",
+        "repaired",
     ],
 )
-def test_fence_indentation_limit(line: str, *, is_fence: bool) -> None:
-    """Up to three spaces of indentation open a fence, after any quote marker."""
-    assert bool(block_ends([line])) == is_fence
+def test_fenced_block_shapes(text: str, expected: str) -> None:
+    """Each shape's block is protected, and the text around it is fixed."""
+    lines = process_lines(text.splitlines(keepends=True))
+    assert "".join(lines) == expected
 
 
-def test_closing_fence_indentation_limit() -> None:
-    """A bare fence indented four spaces is content, not the closer."""
-    lines = ["~~~\n", "    ~~~\n", "~~~\n"]
-    assert block_ends(lines) == {0: 3}
-
-
-def test_repaired_markdown_block_keeps_later_text_processable() -> None:
-    """A ```markdown block nesting a ```python pair is repaired before parsing.
-
-    Parsed as CommonMark first, the inner closer would end the block and its
-    real closer would open a block running over the text after it.
-    """
-    lines = [
-        "```markdown\n",
-        "```python\n",
-        "x\n",
-        "```\n",
-        "More\n",
-        "```\n",
-        "\n",
-        "✅ one\n",
-        "✅ two\n",
-    ]
-    expected = [
-        "````markdown\n",
-        *lines[1:5],
-        "````\n",
-        "\n",
-        "- ✅ one\n",
-        "- ✅ two\n",
-    ]
-    assert process_lines(lines) == expected
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        # A fence inside a nested list item sits four spaces in
-        "- a\n  - b\n\n    ```bash\n    echo ✅ done\n    echo ✅ again\n    ```\n",
-        # A tab-indented fence pair
-        "\t```\n✅ one\n✅ two\n\t```\n",
-    ],
-)
-def test_deep_indented_fence_pair_stays_protected(text: str) -> None:
-    """A fence indented four or more, closed at the same indentation, is a block."""
-    lines = text.splitlines(keepends=True)
-    assert process_lines(lines) == lines
-
-
-@pytest.mark.parametrize(
-    "unit",
-    [
-        ["    ~~~~~~^^^\n", "text\n"],
-        # The item ends before the block's closer, which is then looked for
-        ["- ```\n", "text\n"],
-        ["- ```\n", "- b\n", "  ```\n"],
-        # The fences between cannot close the block
-        ["- ````\n", "text\n", "- ```\n", "text\n", "- ~~~\n", "text\n"],
-        # The closer reads as in an item, which the next block's closer is also in
-        ["1. a\n", "   ```yaml\n", "- b\n", "   ```\n", "   ```sh\n", "   ```\n"],
-        ["\t```yaml\n", "- b\n", "\t```\n", "\t```sh\n", "\t```\n"],
-        # The nesting repair finds no closer for the first block of each unit
-        ["```markdown\n", "```python\n", "```\n", "\n"],
-    ],
-)
-def test_unpaired_fences_are_read_a_linear_number_of_times(
-    monkeypatch: pytest.MonkeyPatch, unit: list[str]
+def test_nesting_repair_reads_unpaired_fences_a_linear_number_of_times(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Each unpaired fence line does not rescan the rest of the file."""
+    """A search for a nesting end that fails is not run again from inside it."""
     calls = 0
-    expand = fence_lines._expand
+    read_fence = fences.read_fence
 
     def counting(line: str) -> object:
         nonlocal calls
         calls += 1
-        return expand(line)
+        return read_fence(line)
 
-    monkeypatch.setattr(fence_lines, "_expand", counting)
-    lines = unit * 1000
+    monkeypatch.setattr(fences, "read_fence", counting)
+    monkeypatch.setattr(block_fixes, "read_fence", counting)
+    lines = ["```markdown\n", "```python\n", "```\n", "\n"] * 1000
     process_lines(lines)
     assert len(lines) <= calls < 20 * len(lines)
-
-
-@pytest.mark.parametrize(
-    ("lines", "opens"),
-    [
-        # A shorter bare fence at the same indentation does not close it
-        (["    ~~~~\n", "    ~~~\n", "    ~~~~~\n"], True),
-        (["    ~~~~\n", "    ~~~\n"], False),
-        # Nor does one of the other character, or at another indentation
-        (["    ~~~\n", "    ```\n", "     ~~~\n", "\t~~~\n"], False),
-        # A closer past the end of the opener's block quote does not count
-        ([">     ~~~\n", "x\n", "\n", ">     ~~~\n"], False),
-        ([">     ~~~\n", ">     ~~~\n"], True),
-        # Nor does one past a fence line indented up to three spaces
-        (["    ~~~\n", "~~~python\n", "    ~~~\n"], False),
-        (["    ~~~\n", "> ```\n", "    ~~~\n"], False),
-        # Four columns past an item's content, the closer must be in that item
-        (["-     ~~~\n", "      ~~~\n"], False),
-    ],
-)
-def test_indented_fence_opens_only_when_closed(
-    lines: list[str], *, opens: bool
-) -> None:
-    """An indented fence opens a block only when a bare closer pairs with it."""
-    assert (0 in block_ends(lines)) == opens
-
-
-@pytest.mark.parametrize(
-    ("lines", "ends"),
-    [
-        (["- a\n", "      ~~~\n", "      ~~~\n"], {1: 3}),
-        (["- a\n", "      ~~~\n", "b\n", "      ~~~\n"], {}),
-        (["- a\n", "      ~~~\n", "- b\n", "      ~~~\n"], {}),
-    ],
-)
-def test_fence_indented_four_in_a_list_item_pairs_within_it(
-    lines: list[str], ends: dict[int, int]
-) -> None:
-    """Four columns past an item's content, a pair is a block in that item only."""
-    assert block_ends(lines) == ends
-
-
-@pytest.mark.parametrize(
-    ("lines", "ends"),
-    [
-        # A pair inside an indented pair is its content
-        (["    ~~~\n", "    ```\n", "    ```\n", "    ~~~\n"], {0: 4}),
-        # A thematic break opens no list item, so the fence is at column four
-        (["* * *\n", "    ~~~\n"], {}),
-    ],
-)
-def test_indented_fence_outside_a_list(lines: list[str], ends: dict[int, int]) -> None:
-    """Outside any list item, only the outermost indented pair is a block."""
-    assert block_ends(lines) == ends
-
-
-def test_indented_fence_does_not_pair_inside_a_later_block() -> None:
-    """A stray indented fence pairs with nothing: indented code, left as it is.
-
-    The indented fence in the python docstring is that block's content, so
-    the block stays protected and the lines after it are fixed.
-    """
-    lines = [
-        "Example:\n",
-        "\n",
-        "    ```\n",
-        "\n",
-        "```python\n",
-        "def f():\n",
-        "    '''\n",
-        "    ```\n",
-        "    '''\n",
-        "✅ one\n",
-        "✅ two\n",
-        "```\n",
-        "\n",
-        "✅ a\n",
-        "✅ b\n",
-    ]
-    expected = [
-        *lines[:13],
-        "- ✅ a\n",
-        "- ✅ b\n",
-    ]
-    assert process_lines(lines) == expected
-
-
-@pytest.mark.parametrize(
-    "text",
-    [
-        "1. Example:\n\n    ~~~\n    > ```\n    ✅ one\n    ✅ two\n    ~~~\n",
-        "1. Example:\n\n    ```\n    > ~~~python\n    ✅ one\n    ✅ two\n    ```\n",
-    ],
-)
-def test_quoted_fence_indented_four_does_not_end_indented_block(text: str) -> None:
-    """A `>` fence line indented four spaces is no barrier: it is block content."""
-    lines = text.splitlines(keepends=True)
-    assert process_lines(lines) == lines

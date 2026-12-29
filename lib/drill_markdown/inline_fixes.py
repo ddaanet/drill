@@ -10,8 +10,7 @@ from collections.abc import Callable, Iterator
 from re import Match
 from typing import Final
 
-from drill_markdown.fence_lines import strip_quote
-from drill_markdown.fences import iter_fence_state
+from drill_markdown.fences import iter_fence_state, strip_quote
 
 
 def find_inline_code_spans(line: str) -> list[tuple[int, int]]:
@@ -251,8 +250,7 @@ def split_wrapped_spans(
 def _paragraphs(fence_state: list[tuple[str, bool]]) -> Iterator[list[str]]:
     """Group lines into runs a code span may wrap across.
 
-    A line a fix leaves as it is, in or at a fenced block or a deep fence line
-    of indented code, is a run of its own.
+    A line a fix leaves as it is, in or at a fenced block, is a run of its own.
     """
     group: list[str] = []
     for line, fenced in fence_state:

@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from drill_markdown.fence_lines import Container, FencedBlock
 from drill_markdown.fences import (
+    FencedBlock,
     Segment,
     _try_parse_yaml_prolog,
     find_fenced_blocks,
@@ -22,8 +22,8 @@ def _parse_fenced_block(
 ) -> list[Segment]:
     """Split a fenced block into segments.
 
-    Only the content of a markdown block is processable, read in the containers
-    the block sits in. Its fence lines, and any other block, are protected.
+    Only the content of a markdown block is processable.
+    Its fence lines, and any other block, are protected.
     """
     info = block.opener.info
     if info != "markdown":
@@ -31,7 +31,7 @@ def _parse_fenced_block(
 
     inner_start = start_idx + 1
     inner_end = block.end - block.closed
-    content = parse_segments(lines[inner_start:inner_end], block.opener.containers)
+    content = parse_segments(lines[inner_start:inner_end])
     for segment in content:
         segment.start_line += inner_start
     head = _protected(lines, start_idx, inner_start, info)
@@ -40,20 +40,18 @@ def _parse_fenced_block(
     return [head, *content, *tail]
 
 
-def find_block_ends(
-    lines: list[str], containers: tuple[Container, ...] = ()
-) -> dict[int, int]:
+def find_block_ends(lines: list[str]) -> dict[int, int]:
     """Map each fenced block's opening line index to the index after the block.
 
     Includes the blocks inside markdown blocks, read as ``parse_segments`` does.
     """
     ends: dict[int, int] = {}
-    for start, block in find_fenced_blocks(lines, containers).items():
+    for start, block in find_fenced_blocks(lines).items():
         ends[start] = block.end
         if block.opener.info == "markdown":
             inner = start + 1
             content = lines[inner : block.end - block.closed]
-            nested = find_block_ends(content, block.opener.containers)
+            nested = find_block_ends(content)
             ends.update({inner + i: inner + end for i, end in nested.items()})
     return ends
 
@@ -133,18 +131,13 @@ def apply_fix_to_segments(
     return result
 
 
-def parse_segments(
-    lines: list[str], containers: tuple[Container, ...] = ()
-) -> list[Segment]:
-    """Parse document into segments (processable vs protected).
-
-    containers are the ones open around lines, when lines are part of a document.
-    """
+def parse_segments(lines: list[str]) -> list[Segment]:
+    """Parse document into segments (processable vs protected)."""
     if not lines:
         return []
 
     segments: list[Segment] = []
-    blocks = find_fenced_blocks(lines, containers)
+    blocks = find_fenced_blocks(lines)
     i = 0
 
     while i < len(lines):

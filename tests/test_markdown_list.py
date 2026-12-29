@@ -417,12 +417,6 @@ def test_blank_line_inside_a_fence_does_not_separate_the_lists() -> None:
     assert _processed(text) == expected
 
 
-def test_blank_line_ending_an_unclosed_fence_separates_the_lists() -> None:
-    """A blank line that closes an unclosed fence still ends the list."""
-    text = "**Aa:** 1\n**Bb:** 2\n\n- x\n  ```\n  a\n\n1. y\n"
-    assert _processed(text).endswith("\n1. y\n")
-
-
 @pytest.mark.parametrize(
     ("body", "moved"),
     [

@@ -5,14 +5,7 @@ Handles nesting of markdown blocks containing inner fence markers.
 
 from __future__ import annotations
 
-from drill_markdown.fence_lines import (
-    Container,
-    Fence,
-    find_block_end,
-    left_containers,
-    read_line,
-)
-from drill_markdown.fences import find_fenced_blocks, read_opener
+from drill_markdown.fences import Fence, find_block, find_fenced_blocks, read_fence
 
 
 def fix_markdown_code_blocks(lines: list[str]) -> list[str]:
@@ -25,18 +18,17 @@ def fix_markdown_code_blocks(lines: list[str]) -> list[str]:
     Upgrades any ``` block with an info string (```markdown, ```python, ...)
     whose content holds an inner ``` block. Where the block ends is for
     ``_find_nesting_end`` to say. Runs on raw input, before segment parsing, so
-    the repaired block parses as CommonMark. Every other fenced block, bare ```
-    or tilde, is copied whole: no fence opens inside it.
+    the repaired block parses as one. Every other fenced block, bare ``` or
+    tilde, is copied whole: no fence opens inside it.
     """
     result = []
-    containers: tuple[Container, ...] = ()
     unpaired_until = 0
     i = 0
 
     while i < len(lines):
         line = lines[i]
-        containers, fence = read_opener(lines, i, containers)
-        if not fence or fence.deep:
+        fence = read_fence(line)
+        if not fence:
             result.append(line)
             i += 1
             continue
@@ -49,7 +41,7 @@ def fix_markdown_code_blocks(lines: list[str]) -> list[str]:
                 i = stop
                 continue
             unpaired_until = stop
-        end = find_block_end(lines, i, fence).end
+        end = find_block(lines, i, fence).end
         result.extend(lines[i:end])
         i = end
 
@@ -69,7 +61,8 @@ def _find_nesting_end(
     An inner fence with an info string opens an inner block, and a bare one
     closes the innermost block. Outside any inner block, a bare fence opens one
     if ``_opens_inner_block`` says so. A fence that could not close the
-    innermost block is content.
+    innermost block is content, as is one after a quote or list marker, or
+    indented four columns past the outer opener.
 
     Only a bare fence indented like the outer opener closes the outer block. It
     does so even inside an inner block, if that one's opener is indented
@@ -81,10 +74,8 @@ def _find_nesting_end(
     """
     unclosed = [opener]
     for i in range(start_idx + 1, len(lines)):
-        containers, fence = read_line(lines[i], opener.containers)
-        if left_containers(containers, opener.containers):
-            return i, False
-        if not fence or not fence.may_close(unclosed[-1]):
+        fence = read_fence(lines[i])
+        if not fence or not _may_close(fence, unclosed[-1], opener):
             continue
         if fence.info or (
             len(unclosed) == 1
@@ -101,11 +92,20 @@ def _find_nesting_end(
     return len(lines), False
 
 
+def _may_close(fence: Fence, innermost: Fence, outer: Fence) -> bool:
+    """Tell whether the fence, if bare, could close the innermost block."""
+    return (
+        not fence.prefix.strip()
+        and len(fence.column) - len(outer.column) <= 3
+        and fence.fits(innermost)
+    )
+
+
 def _opens_inner_block(lines: list[str], i: int, bare: Fence, opener: Fence) -> bool:
     """Tell whether the bare fence at i opens a block inside the outer one.
 
     The fence is indented like the outer opener, so its column tells nothing.
-    CommonMark has it close the outer block, and valid input is full of blocks
+    Its column has it close the outer block, and valid input is full of blocks
     followed by text and a bare block. So it opens one only when it does not
     look like a closer, the next fence is bare and as long as this one, its
     likely closer, and either of these holds:
@@ -116,10 +116,8 @@ def _opens_inner_block(lines: list[str], i: int, bare: Fence, opener: Fence) -> 
     if _looks_like_closer(lines, i):
         return False
     for k in range(i + 1, len(lines)):
-        containers, fence = read_line(lines[k], opener.containers)
-        if left_containers(containers, opener.containers):
-            return False
-        if fence and fence.may_close(opener):
+        fence = read_fence(lines[k])
+        if fence and _may_close(fence, opener, opener):
             return (
                 not fence.info
                 and fence.length == bare.length
@@ -156,9 +154,9 @@ def _nest_block(block_lines: list[str], opener: Fence) -> list[str]:
     the block, which a quoted one could not. Each keeps its own prefix.
     """
     content = block_lines[1:-1]
-    inner = find_fenced_blocks(content, opener.containers).values()
-    # An inner block's opener may sit in other containers, and be deep: only its
-    # run, not the whole of Fence.may_close, tells it could close the outer block
+    inner = find_fenced_blocks(content).values()
+    # An inner block's opener may sit in any column: only its run tells that it
+    # could close the outer block
     if not any(block.closed and block.opener.fits(opener) for block in inner):
         return block_lines
     runs = (len(line) - len(line.lstrip("`")) for line in map(str.strip, block_lines))
