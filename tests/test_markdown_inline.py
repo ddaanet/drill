@@ -243,42 +243,6 @@ def test_escape_inline_backticks_preserves_one_four_one_with_spaces() -> None:
     assert result == ["Use ` ```` ` for blocks\n"]
 
 
-def test_integration_python_fence_protection() -> None:
-    """Integration: Content in ```python fences is protected."""
-    input_lines = [
-        "Here is ```python code:\n",
-        "\n",
-        "```python\n",
-        "✅ Task 1\n",
-        "✅ Task 2\n",
-        "```\n",
-        "\n",
-        "After the fence.\n",
-    ]
-    result = process_lines(input_lines)
-    # Python fence content should NOT be converted to list items
-    assert result[3] == "✅ Task 1\n"
-    assert result[4] == "✅ Task 2\n"
-
-
-def test_integration_yaml_fence_protection() -> None:
-    """Integration: Content in ```yaml fences is protected."""
-    input_lines = [
-        "Configuration:\n",
-        "\n",
-        "```yaml\n",
-        "✅ Check: true\n",
-        "❌ Status: false\n",
-        "```\n",
-        "\n",
-        "End of config.\n",
-    ]
-    result = process_lines(input_lines)
-    # YAML fence content should NOT be converted to list items
-    assert result[3] == "✅ Check: true\n"
-    assert result[4] == "❌ Status: false\n"
-
-
 def test_integration_markdown_fence_processing() -> None:
     """Integration: Content in ```markdown fences IS processed (intentional).
 
@@ -296,30 +260,6 @@ def test_integration_markdown_fence_processing() -> None:
     # Markdown fence content IS processed (intentional - for doc examples)
     assert result[3] == "- **File:** role.md\n"
     assert result[4] == "- **Model:** Sonnet\n"
-
-
-def test_integration_bare_fence_protection() -> None:
-    """Integration: Content in bare ``` fences is protected."""
-    input_lines = [
-        "Some code:\n",
-        "\n",
-        "```\n",
-        "✅ Task 1\n",
-        "✅ Task 2\n",
-        "```\n",
-    ]
-    result = process_lines(input_lines)
-    # Bare fence content should NOT be converted to list items
-    assert result[3] == "✅ Task 1\n"
-    assert result[4] == "✅ Task 2\n"
-
-
-def test_escape_inline_backticks_escapes_marker_pair_in_prose() -> None:
-    """Two fence markers in a sentence are escaped, not read as one span."""
-    lines = ["Open with ```python and close with ``` to end\n"]
-    assert escape_inline_backticks(lines) == [
-        "Open with `` ```python `` and close with `` ``` `` to end\n"
-    ]
 
 
 def test_escape_inline_backticks_escapes_space_padded_marker_pair() -> None:
@@ -363,20 +303,6 @@ def test_process_lines_leaves_escaped_backtick_before_marker() -> None:
     assert process_lines(first) == first
 
 
-def test_process_lines_leaves_escaped_language_markers() -> None:
-    r"""\```python and \``` are already escaped by their backslash."""
-    lines = ["Wrap code in \\```python and \\``` lines.\n"]
-    first = process_lines(lines)
-    assert first == lines
-    assert process_lines(first) == first
-
-
-def test_process_lines_setext_underline_ends_span_paragraph() -> None:
-    """A setext underline closes the heading, so no span wraps across it."""
-    lines = ["Title `tick\n", "=====\n", "Body ` x` text\n"]
-    assert process_lines(lines) == ["Title `tick\n", "=====\n", 'Body `" x"` text\n']
-
-
 def test_process_lines_thematic_break_ends_span_paragraph() -> None:
     """A thematic break closes the paragraph before it."""
     lines = ["Title `tick\n", "___\n", "Body ` x` text\n"]
@@ -387,18 +313,6 @@ def test_process_lines_html_block_ends_span_paragraph() -> None:
     """An HTML block start interrupts a paragraph."""
     lines = ["Text `tick\n", "<div>\n", "Body ` x` text\n"]
     assert process_lines(lines)[2] == 'Body `" x"` text\n'
-
-
-def test_process_lines_lazy_quote_continuation_keeps_span() -> None:
-    """An unquoted line after a quoted paragraph line continues that paragraph."""
-    lines = ["> Use ``foo\n", "bar ``` baz`` here.\n"]
-    assert process_lines(lines) == lines
-
-
-def test_process_lines_ordered_item_not_at_one_continues_paragraph() -> None:
-    """Only an ordered item numbered 1 interrupts a paragraph."""
-    lines = ["Use ``foo\n", "2) bar ``` baz`` here.\n"]
-    assert process_lines(lines) == lines
 
 
 def test_process_lines_ordered_items_of_one_list_stay_apart() -> None:

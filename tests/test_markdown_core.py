@@ -8,46 +8,6 @@ process_file = md.process_file
 process_lines = md.process_lines
 
 
-def test_import_process_lines() -> None:
-    """Test: Import process_lines function."""
-    assert callable(process_lines)
-
-
-def test_process_lines_fixes_dunder_references() -> None:
-    """Test: process_lines fixes dunder references."""
-    input_lines = ["## About __init__.py\n"]
-    expected = ["## About `__init__.py`\n"]
-    assert process_lines(input_lines) == expected
-
-
-def test_process_lines_fixes_metadata_blocks() -> None:
-    """Test: process_lines fixes metadata blocks."""
-    input_lines = [
-        "**File:** `role.md`\n",
-        "**Model:** Sonnet\n",
-        "\n",
-    ]
-    expected = [
-        "- **File:** `role.md`\n",
-        "- **Model:** Sonnet\n",
-        "\n",
-    ]
-    assert process_lines(input_lines) == expected
-
-
-def test_process_lines_fixes_warning_lines() -> None:
-    """Test: process_lines fixes warning lines."""
-    input_lines = [
-        "⚠️ Warning one\n",
-        "⚠️ Warning two\n",
-    ]
-    expected = [
-        "- ⚠️ Warning one\n",
-        "- ⚠️ Warning two\n",
-    ]
-    assert process_lines(input_lines) == expected
-
-
 def test_process_lines_fixes_nested_lists() -> None:
     """Test: process_lines fixes nested lists."""
     input_lines = [

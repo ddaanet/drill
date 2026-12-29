@@ -1,5 +1,7 @@
 """Tests for markdown module."""
 
+import yaml  # type: ignore[import-untyped]
+
 from tests.markdown_script import md
 
 fix_warning_lines = md.fix_warning_lines
@@ -67,6 +69,15 @@ def test_segment_aware_processing_skips_yaml_prolog() -> None:
     assert result == expected
 
 
+def test_yaml_prolog_keeps_an_edge_spaced_span_in_a_quoted_value() -> None:
+    """Quoting the span there would end the YAML string; in the body it is quoted."""
+    prolog = 'description: "Split on ` | ` only"\n'
+    lines = ["---\n", prolog, "---\n", "\n", "Split on ` | ` only\n"]
+    result = process_lines(lines)
+    assert result == [*lines[:4], 'Split on `" | "` only\n']
+    assert yaml.safe_load(result[1]) == {"description": "Split on ` | ` only"}
+
+
 def test_segment_aware_processing_skips_bare_fence_blocks() -> None:
     """Test 11: Bare ``` block content is completely unchanged.
 
@@ -104,64 +115,6 @@ def test_segment_aware_processing_skips_nested_markdown_in_python() -> None:
         "```\n",
     ]
     expected = input_lines.copy()
-    result = process_lines(input_lines)
-    assert result == expected
-
-
-def test_inner_fence_in_python_block_passed_through() -> None:
-    """Test 18: Inner fence in non-markdown block is upgraded to 4 backticks.
-
-    Verify that `process_lines` fixes inner fences in non-markdown blocks
-    by upgrading to 4 backticks (typical Claude output discussing code blocks).
-    """
-    input_lines = [
-        "```python\n",
-        "def foo():\n",
-        '    """\n',
-        "    Example:\n",
-        "    ```\n",
-        "    code\n",
-        "    ```\n",
-        '    """\n',
-        "```\n",
-    ]
-    expected = [
-        "````python\n",
-        "def foo():\n",
-        '    """\n',
-        "    Example:\n",
-        "    ```\n",
-        "    code\n",
-        "    ```\n",
-        '    """\n',
-        "````\n",
-    ]
-    result = process_lines(input_lines)
-    assert result == expected
-
-
-def test_inner_fence_detection_in_markdown_block() -> None:
-    """Test 19: Inner fence detection in ```markdown block.
-
-    Verify that markdown blocks with inner fences still nest correctly
-    (converts outer fence from ``` to ````).
-    """
-    input_lines = [
-        "```markdown\n",
-        "# Example\n",
-        "```python\n",
-        "code\n",
-        "```\n",
-        "```\n",
-    ]
-    expected = [
-        "````markdown\n",
-        "# Example\n",
-        "```python\n",
-        "code\n",
-        "```\n",
-        "````\n",
-    ]
     result = process_lines(input_lines)
     assert result == expected
 

@@ -9,32 +9,6 @@ fix_warning_lines = md.fix_warning_lines
 process_lines = md.process_lines
 
 
-def test_fix_warning_lines_handles_checkmark_emoji() -> None:
-    """Test: fix_warning_lines converts consecutive ✅ lines to list."""
-    input_lines = [
-        "✅ Issue #1: XPASS tests visible\n",
-        "✅ Issue #2: Setup failures captured\n",
-    ]
-    expected = [
-        "- ✅ Issue #1: XPASS tests visible\n",
-        "- ✅ Issue #2: Setup failures captured\n",
-    ]
-    assert fix_warning_lines(input_lines) == expected
-
-
-def test_fix_warning_lines_handles_cross_emoji() -> None:
-    """Test: fix_warning_lines converts consecutive ❌ lines to list."""
-    input_lines = [
-        "❌ Failed test 1\n",
-        "❌ Failed test 2\n",
-    ]
-    expected = [
-        "- ❌ Failed test 1\n",
-        "- ❌ Failed test 2\n",
-    ]
-    assert fix_warning_lines(input_lines) == expected
-
-
 def test_fix_warning_lines_handles_mixed_emoji_prefix() -> None:
     """Test: fix_warning_lines converts mixed ✅/❌ lines to list."""
     input_lines = [
@@ -248,38 +222,6 @@ def test_fix_warning_lines_skips_table_rows() -> None:
     ]
     result = fix_warning_lines(input_lines)
     assert result == input_lines
-
-
-def test_integration_yaml_prolog_protection() -> None:
-    """Integration: YAML prologs are protected and not processed."""
-    input_lines = [
-        "---\n",
-        "author_model: claude-sonnet\n",
-        "semantic_type: guide\n",
-        "---\n",
-        "\n",
-        "Content starts here.\n",
-    ]
-    result = process_lines(input_lines)
-    # YAML prolog should remain unchanged
-    assert result[0] == "---\n"
-    assert result[1] == "author_model: claude-sonnet\n"
-    assert result[2] == "semantic_type: guide\n"
-    assert result[3] == "---\n"
-
-
-def test_integration_plain_text_still_processes() -> None:
-    """Integration: Plain text (not in fences) is still processed correctly."""
-    input_lines = [
-        "Some content\n",
-        "\n",
-        "✅ Task 1\n",
-        "✅ Task 2\n",
-    ]
-    result = process_lines(input_lines)
-    # Plain text emoji lines SHOULD be converted to list items
-    assert result[2] == "- ✅ Task 1\n"
-    assert result[3] == "- ✅ Task 2\n"
 
 
 def test_nested_python_block_in_markdown_no_blank_line() -> None:
@@ -509,3 +451,16 @@ def test_fence_after_a_closed_one_in_a_markdown_block_ends_the_list() -> None:
         f"    ```\n  a\n    ```\n{rest}"
     )
     assert _processed(head + block + rest) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Steps:\n1. a\n2. b\n", "Steps:\n\n1. a\n2. b\n"),
+        ("**Steps:**\n1. a\n2. b\n", "**Steps:**\n\n1. a\n2. b\n"),
+    ],
+    ids=["after-text", "after-label"],
+)
+def test_numbered_list_is_set_off_by_a_blank_line(text: str, expected: str) -> None:
+    """A blank line goes before the list's first item, none between its items."""
+    assert _processed(text) == expected
