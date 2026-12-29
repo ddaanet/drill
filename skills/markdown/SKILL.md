@@ -20,6 +20,10 @@ It fixes:
   that contain inner fences, which get outer fences longer than the inner ones.
 - `**Label:**` runs, numbered-list spacing and lettered sub-items.
 
+It reads only the shapes LLMs have been observed to write, not all of markdown.
+A closing fence counts only in its opener's column: after one that is off, the
+rest of the file is left unfixed.
+
 ## Run it
 
 `drill-markdown` is on PATH. Pass the file paths on stdin, one per line:

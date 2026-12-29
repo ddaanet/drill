@@ -1,6 +1,6 @@
-"""Inline markdown fixes for backticks and references.
+"""Inline markdown fixes for backticks.
 
-Handles escaping runs of three or more backticks in inline text.
+Finds inline code spans and escapes runs of three or more backticks in text.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from drill_markdown.fences import iter_fence_state, strip_quote
 
 
 def find_inline_code_spans(line: str) -> list[tuple[int, int]]:
-    """Find all inline code spans according to CommonMark specification.
+    """Find inline code spans: CommonMark's, except for runs of three or more.
 
     Returns list of (start, end) tuples marking protected regions.
 

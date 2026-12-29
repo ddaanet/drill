@@ -213,7 +213,7 @@ def _is_bullet(text: str) -> bool:
 
 
 def _is_list_item(text: str) -> bool:
-    """Tell whether text starts with a list marker."""
+    """Tell whether text starts with a `-`, `*` or `N.` list marker."""
     return bool(re.match(r"(?:[-*]|\d+\.) ", text))
 
 

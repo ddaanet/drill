@@ -66,7 +66,9 @@ root: `.claude-plugin/plugin.json`, `skills/`, `agents/`, and `bin/` with the
 - Skill `markdown` names the moment (agent-produced markdown with keyword lists
   lacking bullets, mis-quoted backticks or fence markers) and runs
   `drill-markdown` by name (the plugin's `bin/` is on PATH) on the files just
-  written. The script reads paths on stdin and rewrites in place.
+  written. The script reads paths on stdin and rewrites in place. It has no
+  markdown parser: fenced blocks are read by column, and a few line rules decide
+  the rest (D-8).
 - Skill `token-counting` documents `bin/drill-count-tokens`, which posts to the
   `count_tokens` endpoint and reads the key from the environment or
   `~/.config/drill/config.toml` (the config file needs Python 3.11 or later).
@@ -100,6 +102,25 @@ root: `.claude-plugin/plugin.json`, `skills/`, `agents/`, and `bin/` with the
   (`docs/design.md` in `ddaanet/edify`). Skills are invoked as
   `/drill:<name>`, the scripts are `drill-markdown` and `drill-count-tokens`, and
   the config file is `~/.config/drill/config.toml`.
+- D-8: The markdown fixer handles only markdown LLMs have been observed to
+  produce. A new case needs an observed input, cited in its test: cases invented
+  in review grow reading machinery that brings its own regressions. Spacing is
+  the preferred disambiguation hint. Deliberately not handled, so not review
+  findings:
+  - A bare fence closes a block only from the opener's column (quote markers
+    included). There are no containers and no indented code: a fence line at any
+    depth opens a block, which without such a closer runs to the end of the
+    document or of its quote, not of its list item.
+  - A list moved under `**Label:**` lines stops at a line indented less than its
+    first item. A fenced code body there leaves the closer unmoved and out of
+    the opener's column, so the output's fence is unclosed.
+  - `+` and `N)` lists are not moved.
+  - A code span wraps within a paragraph, which ends only at a blank line, a
+    fence, a list item, a heading or a table row: not at a setext underline, a
+    thematic break, an HTML block or a change of quote depth.
+  - Two bare runs of three or more backticks around a spaced code span read as
+    one span and are not escaped.
+  - Dunder names in headings are left as written.
 
 ## 5. Rejected alternatives
 
@@ -116,5 +137,8 @@ root: `.claude-plugin/plugin.json`, `skills/`, `agents/`, and `bin/` with the
   single-request count (D-4).
 - A hook for the markdown fixer: it would rewrite files the agent has not
   finished writing; the skill names the moment instead (D-5).
+- A CommonMark reading of containers and deep fences in the markdown fixer: far
+  more code than matching columns, for inputs LLMs have not been observed to
+  write (D-8).
 - Keeping the staged requirements, design, runbook and build skills with their
   correctors: removed under D-1; its reasoning is in git history.
