@@ -86,11 +86,10 @@ unrelated directory.
 
 The brief of any dispatch that could run long sets a hard stop at 200k tokens of
 context: there the agent stops mid-task and replies with a handoff naming what
-is done, what remains and which tests fail. For a delegate that itself
-dispatches, the brief sets the stop procedure in
-`references/cc-nested-subagent-spawning.md` instead. This limit interrupts a
-running agent; the 150k in "Reuse agents across slices" decides whether a
-returned one gets another slice.
+is done, what remains and which tests fail. A delegate lets a dispatch or commit
+in flight finish before it stops. This limit interrupts a running agent; the
+150k in "Reuse agents across slices" decides whether a returned one gets another
+slice.
 
 Every Bash call in a subagent starts with `cd "<dir>" &&`: a bare call runs
 wherever the main session is at that moment. A command that relies on
