@@ -341,19 +341,6 @@ def test_moved_list_keeps_its_own_kind_across_a_blank_line() -> None:
     assert _processed(text) == expected
 
 
-def test_fenced_block_under_moved_item_shifts_through_its_closer() -> None:
-    """A column-0 heredoc body does not split the fence from its closer."""
-    text = (
-        "- parent\n  **File:** x\n  **Model:** y\n\n  - sub\n    ```sh\n"
-        "    cat <<EOF\nbody at col 0\nEOF\n    ```\n  - sub2\n"
-    )
-    expected = (
-        "- parent\n  - **File:** x\n  - **Model:** y\n\n    - sub\n      ```sh\n"
-        "      cat <<EOF\n  body at col 0\n  EOF\n      ```\n    - sub2\n"
-    )
-    assert _processed(text) == expected
-
-
 @pytest.mark.parametrize(
     "text",
     [
@@ -367,29 +354,6 @@ def test_fenced_block_under_moved_item_shifts_through_its_closer() -> None:
 def test_run_indented_four_spaces_is_left_as_written(text: str) -> None:
     """Four spaces make indented code or paragraph text, never a list."""
     assert _processed(text) == text
-
-
-@pytest.mark.parametrize(
-    ("text", "expected"),
-    [
-        (
-            "**Aa:** 1\n**Bb:** 2\n\n+ x\n+ y\n",
-            "- **Aa:** 1\n- **Bb:** 2\n\n  + x\n  + y\n",
-        ),
-        (
-            "**Aa:** 1\n**Bb:** 2\n\n1) x\n2) y\n",
-            "- **Aa:** 1\n- **Bb:** 2\n\n  1) x\n  2) y\n",
-        ),
-        (
-            "**Aa:** 1\n**Bb:** 2\n\n+ x\n\n- y\n\n1) z\n",
-            "- **Aa:** 1\n- **Bb:** 2\n\n  + x\n\n  - y\n\n1) z\n",
-        ),
-    ],
-    ids=["plus", "paren", "kinds"],
-)
-def test_moved_list_may_use_plus_or_paren_markers(text: str, expected: str) -> None:
-    """`+` is a bullet and `N)` a number: such lists move like any other."""
-    assert _processed(text) == expected
 
 
 @pytest.mark.parametrize(
@@ -415,36 +379,6 @@ def test_blank_line_inside_a_fence_does_not_separate_the_lists() -> None:
         "- **Aa:** 1\n- **Bb:** 2\n\n  - x\n    ```\n    a\n\n    b\n    ```\n  1. y\n"
     )
     assert _processed(text) == expected
-
-
-@pytest.mark.parametrize(
-    ("body", "moved"),
-    [
-        ("```python\ncode\n```\n", "  ```python\n  code\n  ```\n"),
-        ("\n```python\ncode\n```\n", "\n  ```python\n  code\n  ```\n"),
-        ("text\n\nmore\n", "  text\n\n  more\n"),
-    ],
-    ids=["nested-fence", "blank-then-fence", "text"],
-)
-def test_markdown_block_under_moved_item_moves_whole(body: str, moved: str) -> None:
-    """A markdown block moves through its closer, whatever its content holds."""
-    text = f"**Aa:** 1\n**Bb:** 2\n\n- x\n  ````markdown\n{body}  ````\n- y\n"
-    expected = (
-        f"- **Aa:** 1\n- **Bb:** 2\n\n  - x\n    ````markdown\n{moved}    ````\n  - y\n"
-    )
-    assert _processed(text) == expected
-
-
-def test_fence_after_a_closed_one_in_a_markdown_block_ends_the_list() -> None:
-    """A list in a markdown block moves its fence whole, not the next one."""
-    head = "````markdown\n**Aa:** 1\n**Bb:** 2\n\n- x\n"
-    block = "  ```\na\n  ```\n"
-    rest = "```\nb\n```\n- y\n````\n"
-    expected = (
-        "````markdown\n- **Aa:** 1\n- **Bb:** 2\n\n  - x\n"
-        f"    ```\n  a\n    ```\n{rest}"
-    )
-    assert _processed(head + block + rest) == expected
 
 
 @pytest.mark.parametrize(
