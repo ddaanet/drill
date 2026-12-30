@@ -21,6 +21,7 @@ SCRIPT = REPO_ROOT / "bin" / "drill-count-tokens"
 MODELS = [
     {"id": "claude-sonnet-4-20250514", "created_at": "2025-05-14T00:00:00Z"},
     {"id": "claude-sonnet-5-5", "created_at": "2026-09-01T00:00:00Z"},
+    {"id": "claude-opus-5", "created_at": "2026-06-01T00:00:00Z"},
     {"id": "claude-opus-5-5", "created_at": "2026-10-01T00:00:00Z"},
 ]
 
@@ -214,6 +215,17 @@ def test_json_output_with_two_files_and_model_alias(
     assert [r["body"]["model"] for r in api.requests if r["body"]] == [
         "claude-opus-5-5"
     ] * 2
+
+
+def test_listed_model_id_is_not_swapped_for_a_newer_match(
+    api: FakeApi, tmp_path: Path
+) -> None:
+    a = tmp_path / "a.md"
+    a.write_text("abc")
+
+    result = run(api.url, tmp_path, "--model", "claude-opus-5", str(a), key_env="k")
+
+    assert result.stdout.splitlines()[0] == "Using model: claude-opus-5"
 
 
 def test_text_output_totals_multiple_files(api: FakeApi, tmp_path: Path) -> None:

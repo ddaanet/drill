@@ -122,7 +122,10 @@ def resolve_model(model: str, api_key: str, base_url: str) -> str:
             f"Models API is unreachable and cannot resolve alias '{model}'. "
             "This is a transient failure. Please retry."
         ) from e
-    matching = [m for m in data.get("data", []) if model.lower() in m["id"].lower()]
+    models = data.get("data", [])
+    if any(m["id"] == model for m in models):
+        return model
+    matching = [m for m in models if model.lower() in m["id"].lower()]
     matching.sort(key=lambda m: m.get("created_at", ""), reverse=True)
     return matching[0]["id"] if matching else model
 
