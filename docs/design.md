@@ -120,6 +120,8 @@ root: `.claude-plugin/plugin.json`, `skills/`, `agents/`, and `bin/` with the
   - Two bare runs of three or more backticks around a spaced code span read as
     one span and are not escaped.
   - Dunder names in headings are left as written.
+  - A bare block inside a block with an info string is not nested when its closer
+    is followed directly by text.
 
 ## 5. Rejected alternatives
 
