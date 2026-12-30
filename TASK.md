@@ -1,1 +1,1 @@
-Next in drill is the release. The 200k dispatch stop and the markdown fixer cleanup are committed and reviewed on `dev`, and my human partner treats the stop as advisory. The first action is `/drill:release`, once my human partner names it.
+`drill` 0.7.0 is released. Next is retiring the `dispatch-hard-stop-200k` memory note, the one item in `TODO.md`.
