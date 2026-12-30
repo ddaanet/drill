@@ -37,10 +37,12 @@ all of them.
 
   ```bash
   companion="$(ls -d ~/.claude/plugins/cache/openai-codex/codex/*/scripts/codex-companion.mjs | sort -V | tail -n 1)"
-  node "$companion" adversarial-review --wait --base main --model gpt-6-astra "$(cat .claude/review-focus.md)"
+  model="$(jq -r '.models[].slug' ~/.codex/models_cache.json | grep -- '-astra$' | sort -V | tail -n 1)"
+  node "$companion" adversarial-review --wait --base main --model "$model" "$(cat .claude/review-focus.md)"
   ```
 
-  Its findings arrive in the background task's output. Delete
+  A listed model can still be refused (`model is not supported`): rerun with
+  the next newest astra slug in the cache. Its findings arrive in the background task's output. Delete
   `.claude/review-focus.md` once the run returns.
 - **In a plugin repo, `plugin-dev:skill-reviewer` and
   `plugin-dev:plugin-validator`.** Neither has `Write`, and a reply is cut at
