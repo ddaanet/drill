@@ -28,8 +28,7 @@ def find_fenced_blocks(lines: list[str]) -> dict[int, FencedBlock]:
     while i < len(lines):
         end = i + 1
         if lines[i].strip() == "---":
-            prolog, prolog_end = _try_parse_yaml_prolog(lines, i)
-            end = prolog_end if prolog else end
+            end = _try_parse_yaml_prolog(lines, i) or end
         elif fence := read_fence(lines[i]):
             blocks[i] = find_block(lines, i, fence)
             end = blocks[i].end
@@ -82,59 +81,26 @@ class Segment:
     """A segment of markdown document (processable or protected)."""
 
     processable: bool
-    language: str | None
     lines: list[str]
-    start_line: int
 
 
-def _try_parse_yaml_prolog(
-    lines: list[str], start_idx: int
-) -> tuple[Segment | None, int]:
-    """Try to parse YAML prolog starting at index.
-
-    Returns:
-        (segment or None, new_index)
-    """
-    prolog_lines = [lines[start_idx]]
-    j = start_idx + 1
+def _try_parse_yaml_prolog(lines: list[str], start_idx: int) -> int | None:
+    """Return the index after the YAML prolog starting at start_idx, or None."""
     has_key_value = False
-    found_closing = False
+    for j in range(start_idx + 1, len(lines)):
+        stripped = lines[j].strip()
 
-    # Check if next line exists and is not blank (immediate content required)
-    if not (j < len(lines) and lines[j].strip()):
-        return None, start_idx
-
-    while j < len(lines):
-        current_line = lines[j]
-        current_stripped = current_line.strip()
-
-        if not current_stripped:
+        if not stripped:
             # Blank line inside - not a valid prolog
-            return None, start_idx
+            return None
 
-        if current_stripped == "---":
-            prolog_lines.append(current_line)
-            found_closing = True
-            j += 1
-            break
+        if stripped == "---":
+            return j + 1 if has_key_value else None
 
-        if re.match(r"^[a-zA-Z_][\w-]*:", current_stripped):
+        if re.match(r"^[a-zA-Z_][\w-]*:", stripped):
             has_key_value = True
 
-        prolog_lines.append(current_line)
-        j += 1
-
-    if found_closing and has_key_value:
-        return (
-            Segment(
-                processable=False,
-                language="yaml-prolog",
-                lines=prolog_lines,
-                start_line=start_idx,
-            ),
-            j,
-        )
-    return None, start_idx
+    return None
 
 
 def strip_quote(line: str) -> tuple[int, str]:

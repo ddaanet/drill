@@ -12,3 +12,8 @@ if str(LIB) not in sys.path:
     sys.path.insert(0, str(LIB))
 
 md = importlib.import_module("drill_markdown")
+
+
+def processed(text: str) -> str:
+    """Run process_lines over exact file contents."""
+    return "".join(md.process_lines(text.splitlines(keepends=True)))

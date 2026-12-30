@@ -25,26 +25,21 @@ def _parse_fenced_block(
     Only the content of a markdown block is processable.
     Its fence lines, and any other block, are protected.
     """
-    info = block.opener.info
-    if info != "markdown":
-        return [_protected(lines, start_idx, block.end, info)]
+    if block.opener.info != "markdown":
+        return [_protected(lines, start_idx, block.end)]
 
     inner_start = start_idx + 1
     inner_end = block.end - block.closed
     content = parse_segments(lines[inner_start:inner_end])
-    for segment in content:
-        segment.start_line += inner_start
-    head = _protected(lines, start_idx, inner_start, info)
+    head = _protected(lines, start_idx, inner_start)
     # An unclosed block has no closing fence line
-    tail = [_protected(lines, inner_end, block.end, info)] if block.closed else []
+    tail = [_protected(lines, inner_end, block.end)] if block.closed else []
     return [head, *content, *tail]
 
 
-def _protected(lines: list[str], start: int, end: int, info: str | None) -> Segment:
-    """Make the protected segment of lines[start:end], a fenced block's part."""
-    return Segment(
-        processable=False, language=info, lines=lines[start:end], start_line=start
-    )
+def _protected(lines: list[str], start: int, end: int) -> Segment:
+    """Make the protected segment of lines[start:end]."""
+    return Segment(processable=False, lines=lines[start:end])
 
 
 def _collect_plain_text(
@@ -55,18 +50,13 @@ def _collect_plain_text(
     Returns:
         (text_lines, new_index)
     """
-    text_lines: list[str] = []
-    i = start_idx
+    text_lines = [lines[start_idx]]
+    i = start_idx + 1
     while i < len(lines):
         stripped = lines[i].strip()
-        if text_lines and i in blocks:
+        if i in blocks:
             break
-        if (
-            text_lines
-            and stripped == "---"
-            and i + 1 < len(lines)
-            and lines[i + 1].strip()
-        ):
+        if stripped == "---" and i + 1 < len(lines) and lines[i + 1].strip():
             break
         text_lines.append(lines[i])
         i += 1
@@ -95,21 +85,13 @@ def apply_fix_to_segments(
         New list of segments with fix applied to processable ones only
 
     Note: Protected segments (processable=False) are returned unchanged,
-    regardless of their language or content. This includes bare fences,
+    regardless of their content. This includes bare fences,
     code blocks, YAML prologs, and markdown blocks.
     """
     result = []
     for segment in segments:
         if segment.processable:
-            fixed_lines = fix_fn(segment.lines)
-            result.append(
-                Segment(
-                    processable=segment.processable,
-                    language=segment.language,
-                    lines=fixed_lines,
-                    start_line=segment.start_line,
-                )
-            )
+            result.append(Segment(processable=True, lines=fix_fn(segment.lines)))
         else:
             result.append(segment)
     return result
@@ -117,9 +99,6 @@ def apply_fix_to_segments(
 
 def parse_segments(lines: list[str]) -> list[Segment]:
     """Parse document into segments (processable vs protected)."""
-    if not lines:
-        return []
-
     segments: list[Segment] = []
     blocks = find_fenced_blocks(lines)
     i = 0
@@ -130,10 +109,10 @@ def parse_segments(lines: list[str]) -> list[Segment]:
 
         # Try to parse YAML prolog
         if stripped == "---":
-            prolog_segment, next_idx = _try_parse_yaml_prolog(lines, i)
-            if prolog_segment:
-                segments.append(prolog_segment)
-                i = next_idx
+            prolog_end = _try_parse_yaml_prolog(lines, i)
+            if prolog_end:
+                segments.append(_protected(lines, i, prolog_end))
+                i = prolog_end
                 continue
 
         # Try to parse fenced block
@@ -144,16 +123,7 @@ def parse_segments(lines: list[str]) -> list[Segment]:
             continue
 
         # Collect plain text
-        text_lines, next_idx = _collect_plain_text(lines, i, blocks)
-        if text_lines:
-            segments.append(
-                Segment(
-                    processable=True,
-                    language=None,
-                    lines=text_lines,
-                    start_line=i,
-                )
-            )
-        i = next_idx
+        text_lines, i = _collect_plain_text(lines, i, blocks)
+        segments.append(Segment(processable=True, lines=text_lines))
 
     return segments

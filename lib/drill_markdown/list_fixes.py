@@ -8,17 +8,15 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
-from typing import TYPE_CHECKING, Final
+from typing import Final
 
 from drill_markdown.fences import Segment, iter_fence_state
 from drill_markdown.inline_fixes import (
     find_inline_code_spans,
     map_outside_wrapped,
+    map_spans,
 )
 from drill_markdown.parsing import flatten_segments
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 # Characters that indicate tree diagrams
 _TREE_CHARS: Final = ["├", "└", "│"]
@@ -227,7 +225,7 @@ def fix_metadata_blocks(lines: list[str], fenced: frozenset[int]) -> list[str]:
     """
     deep = {i for i, line in enumerate(lines) if _is_deep(line)}
     lines = list(lines)
-    result = []
+    result: list[str] = []
     i = 0
     pattern = r"^\*\*[A-Za-z][^*]+:\*\*|^\*\*[A-Za-z][^*]+\*\*:"
 
@@ -239,10 +237,9 @@ def fix_metadata_blocks(lines: list[str], fenced: frozenset[int]) -> list[str]:
             )
             if len(metadata_lines) >= 2:
                 indent = _indent_of(line)
-                for meta_line in metadata_lines:
-                    stripped = meta_line.strip()
-                    if stripped:
-                        result.append(f"{indent}- {stripped}\n")
+                result.extend(
+                    f"{indent}- {meta_line.strip()}\n" for meta_line in metadata_lines
+                )
                 if found_blank:
                     result.append("\n")
                 # The moved lines are read next: they may hold further blocks
@@ -259,15 +256,6 @@ def fix_metadata_segments(segments: list[Segment]) -> list[Segment]:
 
     A list moved after a metadata block runs on through protected segments, so
     the fenced blocks of its items move with them.
-    """
-    return _across_segments(segments, fix_metadata_blocks)
-
-
-def _across_segments(
-    segments: list[Segment],
-    fix: Callable[[list[str], frozenset[int]], list[str]],
-) -> list[Segment]:
-    """Apply fix to the lines of all segments, the protected ones fenced.
 
     The fix keeps the line count: it converts and indents lines, and never
     adds or removes one, so each segment takes back its own span.
@@ -279,7 +267,7 @@ def _across_segments(
         if not segment.processable:
             fenced.update(range(start, start + len(segment.lines)))
         start += len(segment.lines)
-    fixed = fix(lines, frozenset(fenced))
+    fixed = fix_metadata_blocks(lines, frozenset(fenced))
     result = []
     start = 0
     for segment in segments:
@@ -447,14 +435,7 @@ def _quote_spans(text: str) -> str:
     spans = find_inline_code_spans(text)
     if any(_is_mispaired(text, start, end) for start, end in spans):
         return text
-    parts = []
-    pos = 0
-    for start, end in spans:
-        parts.append(text[pos:start])
-        parts.append(_quote_span(text[start:end]))
-        pos = end
-    parts.append(text[pos:])
-    return "".join(parts)
+    return map_spans(text, lambda gap: gap, _quote_span)
 
 
 def _quote_span(span: str) -> str:

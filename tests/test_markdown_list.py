@@ -2,7 +2,7 @@
 
 import pytest
 
-from tests.markdown_script import md
+from tests.markdown_script import md, processed
 
 fix_metadata_blocks = md.fix_metadata_blocks
 fix_warning_lines = md.fix_warning_lines
@@ -83,7 +83,7 @@ def test_warning_run_in_a_list_item_stays_in_it() -> None:
     """The converted run stays inside its list item through process_lines."""
     text = "- item\n\n  ✅ a\n  ❌ b\n\n- Next\n"
     expected = "- item\n\n  - ✅ a\n  - ❌ b\n\n- Next\n"
-    assert "".join(process_lines(text.splitlines(keepends=True))) == expected
+    assert processed(text) == expected
 
 
 def test_metadata_list_indentation_works_with_metadata_blocks() -> None:
@@ -128,7 +128,7 @@ def test_metadata_list_indentation_works_with_metadata_blocks() -> None:
 )
 def test_metadata_block_in_a_list_item_stays_in_it(text: str, expected: str) -> None:
     """A converted block and its list stay in the item; a sibling stays out."""
-    assert "".join(process_lines(text.splitlines(keepends=True))) == expected
+    assert processed(text) == expected
 
 
 @pytest.mark.parametrize(
@@ -173,7 +173,7 @@ def test_metadata_block_in_a_list_item_stays_in_it(text: str, expected: str) -> 
 )
 def test_metadata_labels_align_and_list_moves_whole(text: str, expected: str) -> None:
     """Labels take the first's indent; the list keeps its relative indentation."""
-    assert "".join(process_lines(text.splitlines(keepends=True))) == expected
+    assert processed(text) == expected
 
 
 @pytest.mark.parametrize(
@@ -209,7 +209,7 @@ def test_metadata_labels_align_and_list_moves_whole(text: str, expected: str) ->
 )
 def test_fence_under_a_moved_item_moves_with_it(text: str, expected: str) -> None:
     """A fence in a shifted item shifts with it; a fence outside the list stays."""
-    assert "".join(process_lines(text.splitlines(keepends=True))) == expected
+    assert processed(text) == expected
 
 
 def test_fix_warning_lines_skips_table_rows() -> None:
@@ -316,11 +316,6 @@ def test_integration_nested_fences_in_markdown_block() -> None:
     assert content_inside_fence[2] == "❌ Issue #3: Not fixed yet\n"
 
 
-def _processed(text: str) -> str:
-    """Run process_lines over exact file contents."""
-    return "".join(process_lines(text.splitlines(keepends=True)))
-
-
 def test_moved_list_does_not_take_in_a_list_of_another_kind() -> None:
     """A numbered list after a blank line stays out of the moved bullet list."""
     text = (
@@ -331,14 +326,14 @@ def test_moved_list_does_not_take_in_a_list_of_another_kind() -> None:
         "- **File:** x\n- **Model:** y\n\n  - note one\n  - note two\n\n"
         "1. First step\n2. Second step\n"
     )
-    assert _processed(text) == expected
+    assert processed(text) == expected
 
 
 def test_moved_list_keeps_its_own_kind_across_a_blank_line() -> None:
     """Items of the same kind after a blank line move with the list."""
     text = "**File:** x\n**Model:** y\n\n- one\n\n- two\n"
     expected = "- **File:** x\n- **Model:** y\n\n  - one\n\n  - two\n"
-    assert _processed(text) == expected
+    assert processed(text) == expected
 
 
 @pytest.mark.parametrize(
@@ -353,7 +348,7 @@ def test_moved_list_keeps_its_own_kind_across_a_blank_line() -> None:
 )
 def test_run_indented_four_spaces_is_left_as_written(text: str) -> None:
     """Four spaces make indented code or paragraph text, never a list."""
-    assert _processed(text) == text
+    assert processed(text) == text
 
 
 @pytest.mark.parametrize(
@@ -369,7 +364,7 @@ def test_fence_after_a_closed_one_ends_the_moved_list(opener: str, closer: str) 
     expected = (
         f"- **Aa:** 1\n- **Bb:** 2\n\n  - x\n    {opener}\n    a\n    {closer}\n{rest}"
     )
-    assert _processed(head + block + rest) == expected
+    assert processed(head + block + rest) == expected
 
 
 def test_blank_line_inside_a_fence_does_not_separate_the_lists() -> None:
@@ -378,7 +373,7 @@ def test_blank_line_inside_a_fence_does_not_separate_the_lists() -> None:
     expected = (
         "- **Aa:** 1\n- **Bb:** 2\n\n  - x\n    ```\n    a\n\n    b\n    ```\n  1. y\n"
     )
-    assert _processed(text) == expected
+    assert processed(text) == expected
 
 
 @pytest.mark.parametrize(
@@ -391,4 +386,4 @@ def test_blank_line_inside_a_fence_does_not_separate_the_lists() -> None:
 )
 def test_numbered_list_is_set_off_by_a_blank_line(text: str, expected: str) -> None:
     """A blank line goes before the list's first item, none between its items."""
-    assert _processed(text) == expected
+    assert processed(text) == expected

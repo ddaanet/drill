@@ -4,7 +4,7 @@ import importlib
 
 import pytest
 
-from tests.markdown_script import md
+from tests.markdown_script import md, processed
 
 fences = importlib.import_module("drill_markdown.fences")
 block_fixes = importlib.import_module("drill_markdown.block_fixes")
@@ -73,8 +73,7 @@ def _kept(block: str) -> tuple[str, str]:
 )
 def test_fenced_block_shapes(text: str, expected: str) -> None:
     """Each shape's block is protected, and the text around it is fixed."""
-    lines = process_lines(text.splitlines(keepends=True))
-    assert "".join(lines) == expected
+    assert processed(text) == expected
 
 
 def test_nesting_repair_reads_unpaired_fences_a_linear_number_of_times(
