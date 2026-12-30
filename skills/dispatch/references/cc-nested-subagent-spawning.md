@@ -21,8 +21,9 @@ Constraints on the delegating layer:
   delegate starts from it, not from the previous one's transcript.
 - **The brief sets a hard context stop at about 200k tokens.** Past it the
   delegate finishes only the dispatch or commit in flight, writes and commits a
-  Resume section (last commit, exact step, decisions given, what remains) and
-  stops. A delegate does not stop on its own, and a teammate's idle notices
+  Resume section (last commit, exact step, decisions given, what remains),
+  replies with the handoff and stops. A delegate does not stop on its own,
+  and a teammate's idle notices
   carry no token count: one briefed without a cap ran to about 330k before
   anyone noticed.
 - **A skill's approval gate comes back as the delegate's final message.** The

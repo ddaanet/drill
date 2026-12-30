@@ -8,17 +8,15 @@ from __future__ import annotations
 
 import re
 from dataclasses import replace
-from typing import TYPE_CHECKING, Final
+from typing import Final
 
 from drill_markdown.fences import Segment, iter_fence_state
 from drill_markdown.inline_fixes import (
     find_inline_code_spans,
     map_outside_wrapped,
+    map_spans,
 )
-from drill_markdown.parsing import find_block_ends, flatten_segments
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
+from drill_markdown.parsing import flatten_segments
 
 # Characters that indicate tree diagrams
 _TREE_CHARS: Final = ["├", "└", "│"]
@@ -175,12 +173,7 @@ def _collect_metadata_block(
     return metadata_lines, j, found_blank
 
 
-def _indent_following_list(
-    lines: list[str],
-    start_idx: int,
-    indent: str,
-    block_ends: dict[int, int],
-) -> None:
+def _indent_following_list(lines: list[str], start_idx: int, indent: str) -> None:
     """Move the list at start_idx under a metadata block indented by indent.
 
     The list moves as one unit, in place: later items, and any line indented
@@ -188,10 +181,7 @@ def _indent_following_list(
     item indented less than the block lies outside its container and stays.
     The unit ends at a line indented less than the first item, and at an item
     of the other kind (bullet or ordered) straight after a blank line: that
-    one opens a separate list. A fenced block that opens inside the unit moves
-    through its closing line, lines left of the first item's column included.
-    block_ends maps each block's opening line index to the index after it, so a
-    block right after another is a new one, read by the rules above.
+    one opens a separate list. Fenced lines are read by the same rules.
     """
     if start_idx >= len(lines):
         return
@@ -199,17 +189,11 @@ def _indent_following_list(
     if len(first) < len(indent) or not _is_list_item(lines[start_idx][len(first) :]):
         return
     bullet = _is_bullet(lines[start_idx][len(first) :])
-    delta = len(indent) + 2 - len(first)
-    fence_end = 0
     after_blank = False
     for j in range(start_idx, len(lines)):
         line = lines[j]
         if not line.strip():
-            # A blank line with more of its block to come separates no lists
-            after_blank = j + 1 >= fence_end
-            continue
-        if j < fence_end:
-            lines[j] = _shift(line, first, indent, delta)
+            after_blank = True
             continue
         rest = line.removeprefix(first)
         outside = not line.startswith(first)
@@ -218,42 +202,30 @@ def _indent_following_list(
         if _is_list_item(rest) and after_blank and _is_bullet(rest) != bullet:
             break
         after_blank = False
-        fence_end = block_ends.get(j, 0)
         lines[j] = f"{indent}  {rest}"
-
-
-def _shift(line: str, first: str, indent: str, delta: int) -> str:
-    """Shift a line of a fenced block by the move of the list around it."""
-    if line.startswith(first):
-        return f"{indent}  {line.removeprefix(first)}"
-    if delta >= 0:
-        return " " * delta + line
-    return line.removeprefix(" " * -delta)
 
 
 def _is_bullet(text: str) -> bool:
     """Tell whether a list item's marker is a bullet rather than a number."""
-    return text[0] in "-*+"
+    return text[0] in "-*"
 
 
 def _is_list_item(text: str) -> bool:
-    """Tell whether text starts with a list marker."""
-    return bool(re.match(r"(?:[-*+]|\d+[.)]) ", text))
+    """Tell whether text starts with a `-`, `*` or `N.` list marker."""
+    return bool(re.match(r"(?:[-*]|\d+\.) ", text))
 
 
 def fix_metadata_blocks(lines: list[str], fenced: frozenset[int]) -> list[str]:
     """Convert **Label:** lines to list items, indent following lists.
 
     The labels of a block all take the first one's indent. Also indents the
-    list that follows the block, fenced lines (the indexes in fenced) included:
-    a fenced block under a moved item moves with it, whole, or stays when the
-    list ends before it. Fenced lines are never read as labels, nor a label
-    written four spaces deep: indented code or paragraph text.
+    list that follows the block, fenced lines (the indexes in fenced) included.
+    Fenced lines are never read as labels, nor a label written four spaces
+    deep: indented code or paragraph text.
     """
     deep = {i for i, line in enumerate(lines) if _is_deep(line)}
-    block_ends = find_block_ends(lines)
     lines = list(lines)
-    result = []
+    result: list[str] = []
     i = 0
     pattern = r"^\*\*[A-Za-z][^*]+:\*\*|^\*\*[A-Za-z][^*]+\*\*:"
 
@@ -265,14 +237,13 @@ def fix_metadata_blocks(lines: list[str], fenced: frozenset[int]) -> list[str]:
             )
             if len(metadata_lines) >= 2:
                 indent = _indent_of(line)
-                for meta_line in metadata_lines:
-                    stripped = meta_line.strip()
-                    if stripped:
-                        result.append(f"{indent}- {stripped}\n")
+                result.extend(
+                    f"{indent}- {meta_line.strip()}\n" for meta_line in metadata_lines
+                )
                 if found_blank:
                     result.append("\n")
                 # The moved lines are read next: they may hold further blocks
-                _indent_following_list(lines, j, indent, block_ends)
+                _indent_following_list(lines, j, indent)
                 i = j
                 continue
         result.append(line)
@@ -285,15 +256,6 @@ def fix_metadata_segments(segments: list[Segment]) -> list[Segment]:
 
     A list moved after a metadata block runs on through protected segments, so
     the fenced blocks of its items move with them.
-    """
-    return _across_segments(segments, fix_metadata_blocks)
-
-
-def _across_segments(
-    segments: list[Segment],
-    fix: Callable[[list[str], frozenset[int]], list[str]],
-) -> list[Segment]:
-    """Apply fix to the lines of all segments, the protected ones fenced.
 
     The fix keeps the line count: it converts and indents lines, and never
     adds or removes one, so each segment takes back its own span.
@@ -305,7 +267,7 @@ def _across_segments(
         if not segment.processable:
             fenced.update(range(start, start + len(segment.lines)))
         start += len(segment.lines)
-    fixed = fix(lines, frozenset(fenced))
+    fixed = fix_metadata_blocks(lines, frozenset(fenced))
     result = []
     start = 0
     for segment in segments:
@@ -473,14 +435,7 @@ def _quote_spans(text: str) -> str:
     spans = find_inline_code_spans(text)
     if any(_is_mispaired(text, start, end) for start, end in spans):
         return text
-    parts = []
-    pos = 0
-    for start, end in spans:
-        parts.append(text[pos:start])
-        parts.append(_quote_span(text[start:end]))
-        pos = end
-    parts.append(text[pos:])
-    return "".join(parts)
+    return map_spans(text, lambda gap: gap, _quote_span)
 
 
 def _quote_span(span: str) -> str:

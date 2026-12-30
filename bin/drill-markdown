@@ -6,11 +6,11 @@ fix changes and prints the path of each rewritten file. Reports non-.md,
 missing and non-UTF-8 paths on stderr, leaves a non-UTF-8 file untouched, and
 exits 1 after processing every valid path.
 
-Fixes: keyword lists lacking bullets, inline triple backticks, dunder names in
-headings, metadata labels, numbered-list spacing, lettered sub-items, spaced
-backtick spans, and backtick-fenced blocks with an info string (python, bash,
-markdown, ...) that contain inner ``` fence lines. Fenced code and YAML prologs
-are protected; ```markdown blocks are processed inside.
+Fixes: keyword lists lacking bullets, inline triple backticks, metadata labels,
+numbered-list spacing, lettered sub-items, spaced backtick spans, and
+backtick-fenced blocks with an info string (python, bash, markdown, ...) that
+contain inner ``` fence lines. Fenced code and YAML prologs are protected;
+```markdown blocks are processed inside.
 """
 
 from __future__ import annotations

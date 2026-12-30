@@ -18,8 +18,11 @@ It fixes:
   shows: `` `"a "` ``.
 - Backtick-fenced blocks with an info string (`python`, `bash`, `markdown`, ...)
   that contain inner fences, which get outer fences longer than the inner ones.
-- `**Label:**` runs, numbered-list spacing, lettered sub-items and dunder names
-  in headings.
+- `**Label:**` runs, numbered-list spacing and lettered sub-items.
+
+It reads only the shapes LLMs have been observed to write, not all of markdown.
+A closing fence counts only in its opener's column: after one that is off, text
+can be left unfixed and later code blocks rewritten as text.
 
 ## Run it
 

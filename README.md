@@ -9,7 +9,7 @@ dispatching subagents, a markdown fixer and a token counter.
 Through the ddaanet marketplace:
 
 ```text
-/plugin marketplace add ddaanet/claude-plugins
+/plugin marketplace add ddaanet/plugins
 /plugin install drill@ddaanet
 ```
 

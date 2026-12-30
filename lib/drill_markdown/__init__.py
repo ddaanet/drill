@@ -1,19 +1,12 @@
-r"""Preprocessor for Claude markdown-like output.
+r"""Fixer for structural defects in LLM-written markdown.
 
-This module fixes structural issues in Claude-generated markdown before
-dprint formatting. It handles patterns that Claude commonly produces but
-aren't valid markdown, such as:
+It handles only markdown LLMs have been observed to produce, such as:
 
-- Consecutive lines with emoji/symbol prefixes needing list formatting
+- Consecutive lines with emoji, [TAG] or NOTE: prefixes needing list formatting
 - Code blocks with improper fence nesting
 - Metadata labels followed by lists needing indentation
-- Other structural patterns from Claude output
 
-Processing Pipeline:
-    Claude output → drill_markdown fixes → dprint formatting
-
-Future Direction:
-    This should eventually evolve into a dprint plugin for better integration.
+A new case needs an observed input, cited in its test.
 
 Usage:
     # Process single file
@@ -39,7 +32,6 @@ from drill_markdown.fences import Segment
 from drill_markdown.inline_fixes import (
     escape_inline_backticks,
     find_inline_code_spans,
-    fix_dunder_references,
 )
 from drill_markdown.list_fixes import (
     fix_backtick_spaces,
@@ -59,10 +51,10 @@ from drill_markdown.parsing import (
 # Processing Pipeline
 # ============================================================================
 #
-# Order: fix_markdown_code_blocks (repairs malformed nesting so segments parse
-# by CommonMark), then escape_inline_backticks, fix_dunder_references,
-# fix_metadata_segments, fix_warning_lines, fix_nested_lists,
-# fix_numbered_list_spacing, fix_backtick_spaces
+# Order: fix_markdown_code_blocks (repairs malformed nesting so its blocks
+# read by column), then escape_inline_backticks, fix_metadata_segments,
+# fix_warning_lines, fix_nested_lists, fix_numbered_list_spacing,
+# fix_backtick_spaces
 #
 
 
@@ -71,9 +63,6 @@ def process_lines(lines: list[str]) -> list[str]:
     segments = parse_segments(fix_markdown_code_blocks(lines))
 
     segments = apply_fix_to_segments(segments, escape_inline_backticks)
-    segments = apply_fix_to_segments(
-        segments, lambda ls: [fix_dunder_references(line) for line in ls]
-    )
     segments = fix_metadata_segments(segments)
     segments = apply_fix_to_segments(segments, fix_warning_lines)
     segments = apply_fix_to_segments(segments, fix_nested_lists)
@@ -101,7 +90,6 @@ __all__ = [
     "escape_inline_backticks",
     "find_inline_code_spans",
     "fix_backtick_spaces",
-    "fix_dunder_references",
     "fix_markdown_code_blocks",
     "fix_metadata_blocks",
     "fix_metadata_segments",
